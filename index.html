@@ -1,1 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATELIER — Custom Clothing Studio</title>
+<style>
+/* =========================================================
+   RESET & DESIGN TOKENS
+   ========================================================= */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0b0b0d;
+  --panel:#131317;
+  --panel-2:#1a1a20;
+  --line:#26262f;
+  --text:#f2f2f5;
+  --muted:#8a8a97;
+  --accent:#d7ff3e;
+  --accent-ink:#12140a;
+  --radius:16px;
+}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(1300px 700px at 72% -12%, #1d1d26 0%, transparent 62%),
+    var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font-family:inherit}
 
+/* =========================================================
+   TOP BAR
+   ========================================================= */
+.topbar{
+  height:68px;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;padding:0 20px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:60;
+  background:rgba(11,11,13,.84);backdrop-filter:blur(16px);
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-dot{width:11px;height:11px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 20px var(--accent);flex:none;animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
+#brandName{
+  background:transparent;border:0;color:var(--text);font-family:inherit;
+  font-size:19px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  width:clamp(120px,26vw,230px);padding:7px 9px;border-radius:9px;outline:none;
+  transition:background .2s,box-shadow .2s;min-width:0;
+}
+#brandName:focus{background:#1c1c23;box-shadow:inset 0 0 0 1px var(--accent)}
+.prod-tabs{display:flex;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:4px;gap:4px;flex:none}
+.ptab{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  padding:9px 18px;border-radius:999px;font-weight:800;font-size:12px;
+  letter-spacing:.1em;text-transform:uppercase;transition:.25s;white-space:nowrap;
+}
+.ptab:hover{color:var(--text)}
+.ptab.active{background:var(--accent);color:var(--accent-ink);
+  box-shadow:0 8px 22px -10px var(--accent)}
+
+/* =========================================================
+   LAYOUT
+   ========================================================= */
+.layout{
+  display:grid;
+  grid-template-columns:326px minmax(0,1fr) 300px;
+  gap:16px;padding:16px;
+  align-items:start;
+  min-height:calc(100vh - 68px);
+}
+@media(max-width:1160px){
+  .layout{grid-template-columns:1fr;}
+  .stage-wrap{order:1}
+  .panel.left{order:2}
+  .panel.right{order:3}
+  .panel{max-height:none !important}
+}
+
+/* =========================================================
+   PANELS
+   ========================================================= */
+.panel{
+  background:linear-gradient(180deg,#151519,#0f0f13);
+  border:1px solid var(--line);border-radius:20px;padding:14px;
+  max-height:calc(100vh - 100px);overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#33333d transparent;
+}
+.panel::-webkit-scrollbar{width:8px}
+.panel::-webkit-scrollbar-thumb{background:#2c2c36;border-radius:99px}
+
+.sec{padding:12px 4px;border-bottom:1px dashed #23232b}
+.sec:last-child{border-bottom:0}
+.sec-head{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.step{
+  font-size:10px;font-weight:900;letter-spacing:.08em;color:var(--accent-ink);
+  background:var(--accent);border-radius:6px;padding:3px 6px;flex:none;
+}
+.sec h3{margin:0;font-size:12.5px;font-weight:800;letter-spacing:.11em;
+  text-transform:uppercase;color:#dcdce4}
+.sec h3.plain{margin-bottom:10px;display:block}
+
+/* --- product cards --- */
+.prod-cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.prod-card{
+  background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+  padding:10px 6px 8px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:4px;color:var(--muted);transition:.28s;
+}
+.prod-card svg{width:56px;height:56px;transition:.3s}
+.prod-card span{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.prod-card:hover{transform:translateY(-3px);border-color:#3c3c48;color:var(--text)}
+.prod-card.active{border-color:var(--accent);background:#1e2113;color:var(--text);
+  box-shadow:0 12px 30px -18px var(--accent)}
+.prod-card.active svg{transform:scale(1.08)}
+
+/* --- size buttons --- */
+.sizes{display:flex;gap:7px;flex-wrap:wrap}
+.size-btn{
+  flex:1;min-width:50px;padding:11px 4px;border-radius:11px;cursor:pointer;
+  background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+  font-weight:800;font-size:12.5px;transition:.2s;
+}
+.size-btn:hover{transform:translateY(-2px);border-color:#43434f}
+.size-btn.active{
+  background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  box-shadow:0 10px 26px -12px var(--accent);
+  animation:pop .42s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* --- print size boxes --- */
+.printsizes{display:flex;align-items:flex-end;justify-content:center;gap:9px;padding:4px 0 6px}
+.ps-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;border-radius:11px;border:1px solid var(--line);background:var(--panel-2);
+  color:var(--text);cursor:pointer;font-weight:800;font-size:12px;
+  transition:.25s;padding:4px;line-height:1;
+}
+.ps-btn small{font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.ps-btn:hover{transform:translateY(-3px);border-color:#43434f}
+.ps-btn.active{
+  background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  box-shadow:0 12px 28px -14px var(--accent);
+  animation:pop .42s cubic-bezier(.34,1.56,.64,1);
+}
+.ps-btn.active small{color:#4a5320}
+
+/* --- hints --- */
+.hint{
+  margin-top:9px;font-size:11.5px;color:var(--muted);letter-spacing:.02em;
+  background:#101014;border:1px solid #202028;border-radius:9px;
+  padding:8px 10px;line-height:1.4;
+}
+.hint b{color:var(--accent);font-weight:800}
+
+/* --- upload --- */
+.upload-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:13px;border-radius:12px;cursor:pointer;
+  background:linear-gradient(180deg,#232331,#171720);
+  border:1px dashed #43434f;color:var(--text);font-weight:800;
+  font-size:12px;letter-spacing:.06em;text-transform:uppercase;transition:.25s;
+}
+.upload-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.printbox-wrap{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.printbox{
+  position:relative;border-radius:10px;border:1.5px dashed #4a4a58;
+  background:repeating-conic-gradient(#191920 0% 25%,#13131a 0% 50%) 50%/14px 14px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  cursor:grab;transition:width .35s cubic-bezier(.34,1.56,.64,1),
+             height .35s cubic-bezier(.34,1.56,.64,1),border-color .2s;
+  touch-action:none;
+}
+.printbox:hover{border-color:var(--accent)}
+.printbox:active{cursor:grabbing}
+.printbox img{width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}
+.printbox.has-img img{display:block}
+.printbox-empty{font-size:10px;color:#5d5d6b;letter-spacing:.08em;
+  text-transform:uppercase;font-weight:700;text-align:center;padding:6px}
+.printbox.has-img .printbox-empty{display:none}
+.tiny{font-size:10.5px;color:#61616f;margin:0;text-align:center;letter-spacing:.03em}
+
+/* --- view switcher --- */
+.viewbar{display:flex;gap:6px;background:#101014;border:1px solid var(--line);
+  border-radius:12px;padding:4px}
+.view-btn{
+  flex:1;border:0;background:transparent;color:var(--muted);cursor:pointer;
+  padding:10px 4px;border-radius:9px;font-weight:800;font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;transition:.25s;
+}
+.view-btn:hover{color:var(--text)}
+.view-btn.active{background:var(--accent);color:var(--accent-ink);
+  box-shadow:0 8px 20px -12px var(--accent)}
+
+/* --- colours --- */
+.colors{display:flex;gap:9px;flex-wrap:wrap}
+.swatch{
+  width:34px;height:34px;border-radius:50%;cursor:pointer;
+  border:2px solid #2e2e38;transition:.22s;position:relative;
+}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{border-color:var(--accent);transform:scale(1.14);
+  box-shadow:0 0 0 3px rgba(215,255,62,.15),0 8px 20px -10px var(--accent)}
+.swatch.active::after{
+  content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;
+  border-radius:50%;background:var(--accent);mix-blend-mode:difference;
+}
+
+/* --- sliders --- */
+.slider-row{display:block;font-size:11px;font-weight:700;color:var(--muted);
+  letter-spacing:.09em;text-transform:uppercase;margin-bottom:12px}
+.slider-row input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;margin-top:9px;
+  border-radius:99px;background:#2a2a34;outline:none;cursor:pointer;
+}
+.slider-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--accent);border:0;cursor:pointer;
+  box-shadow:0 0 0 4px rgba(215,255,62,.14);
+}
+.slider-row input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--accent);
+  border:0;cursor:pointer;
+}
+
+/* --- nudge pad --- */
+.nudge{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:2px}
+.nudge div{display:flex;gap:5px}
+.nudge button{
+  width:40px;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--text);cursor:pointer;font-size:11px;
+  transition:.2s;
+}
+.nudge button:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.nudge button:active{transform:scale(.93)}
+
+/* --- action buttons --- */
+.actions{display:flex;flex-direction:column;gap:8px}
+.btn{
+  border-radius:11px;padding:12px;font-weight:800;font-size:11.5px;
+  letter-spacing:.09em;text-transform:uppercase;cursor:pointer;transition:.22s;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--text);
+}
+.btn:hover{transform:translateY(-2px);border-color:#4a4a58}
+.btn.primary{
+  background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  box-shadow:0 12px 30px -16px var(--accent);
+}
+.btn.primary:hover{box-shadow:0 16px 36px -14px var(--accent)}
+.btn.danger:hover{color:#ff6b6b;border-color:#ff6b6b}
+
+/* --- price --- */
+.price{background:#101014;border-radius:14px;border:1px solid #202028;
+  padding:13px 12px;margin-top:6px}
+.price-row{display:flex;justify-content:space-between;font-size:11.5px;
+  color:var(--muted);padding:5px 0;letter-spacing:.03em}
+.price-total{
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin-top:9px;padding-top:11px;border-top:1px dashed #2c2c36;
+  font-size:13px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;
+}
+.price-total span:last-child{font-size:21px;color:var(--accent);letter-spacing:0}
+
+/* =========================================================
+   STAGE
+   ========================================================= */
+.stage-wrap{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage{
+  position:relative;border-radius:22px;overflow:hidden;
+  border:1px solid var(--line);
+  background:
+    radial-gradient(ellipse 60% 42% at 50% 6%, #2f2f3b 0%, transparent 68%),
+    radial-gradient(ellipse 90% 70% at 50% 100%, #1a1a22 0%, transparent 70%),
+    linear-gradient(180deg,#15151b 0%,#0d0d11 100%);
+  display:flex;min-height:540px;
+  perspective:1100px;
+}
+.stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 34%,rgba(215,255,62,.055),transparent 55%);
+}
+#stageSvg{width:100%;height:100%;display:block;flex:1;min-height:540px}
+#stageSvg.flipping{animation:flipIn .6s cubic-bezier(.2,.85,.25,1)}
+@keyframes flipIn{
+  0%{opacity:.1;transform:rotateY(-64deg) scale(.93)}
+  60%{opacity:1}
+  100%{opacity:1;transform:rotateY(0) scale(1)}
+}
+
+/* stage badges */
+.stage-badges{
+  position:absolute;left:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:6px;
+  pointer-events:none;z-index:5;
+}
+.badge{
+  font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  background:rgba(12,12,16,.78);border:1px solid #33333f;color:#c9c9d4;
+  padding:6px 9px;border-radius:8px;backdrop-filter:blur(8px);
+}
+.badge b{color:var(--accent)}
+
+/* view label */
+.view-label{
+  position:absolute;right:14px;top:14px;font-size:10px;font-weight:900;
+  letter-spacing:.22em;text-transform:uppercase;color:#5b5b6b;
+}
+
+/* drag ghost */
+.drag-ghost{
+  position:fixed;z-index:9999;pointer-events:none;
+  border-radius:8px;border:1.5px dashed var(--accent);
+  background-size:contain;background-repeat:no-repeat;background-position:center;
+  background-color:rgba(215,255,62,.06);
+  box-shadow:0 18px 46px -14px rgba(0,0,0,.9),0 0 0 1px rgba(215,255,62,.25);
+  transform:translate(-50%,-50%) rotate(-2deg);opacity:.95;
+}
+
+/* svg classes */
+.printG{
+  transform-box:view-box;transform-origin:0 0;
+  transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .3s ease;
+}
+.printG.pop{transition:transform .62s cubic-bezier(.34,1.56,.64,1),opacity .4s ease}
+.printG.dragging{transition:none !important}
+.scalable{
+  transform-box:view-box;transform-origin:200px 530px;
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1);
+}
+.print-image{pointer-events:all;cursor:grab}
+.print-image:active{cursor:grabbing}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,26px);
+  background:var(--accent);color:var(--accent-ink);font-weight:800;
+  font-size:12px;letter-spacing:.07em;text-transform:uppercase;
+  padding:12px 20px;border-radius:999px;z-index:99999;
+  opacity:0;transition:.35s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none;box-shadow:0 20px 44px -18px var(--accent);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- ======================= TOP BAR ======================= -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <input id="brandName" value="ATELIER" maxlength="20" spellcheck="false" aria-label="Brand name">
+  </div>
+  <div class="prod-tabs">
+    <button class="ptab" data-product="cap">Caps</button>
+    <button class="ptab active" data-product="tshirt">T‑Shirts</button>
+  </div>
+</header>
+
+<!-- ======================= LAYOUT ======================= -->
+<main class="layout">
+
+  <!-- ================= LEFT CONTROL PANEL ================= -->
+  <aside class="panel left">
+
+    <!-- STEP 1 -->
+    <div class="sec">
+      <div class="sec-head"><span class="step">01</span><h3>Choose Product</h3></div>
+      <div class="prod-cards">
+        <button class="prod-card active" data-product="tshirt">
+          <svg viewBox="0 0 100 100" fill="none">
+            <path d="M30 20 L44 14 Q50 25 56 14 L70 20 L84 33 L73 45 L68 40 L68 86 L32 86 L32 40 L27 45 L16 33 Z"
+                  fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M40 16 Q50 30 60 16" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span>T‑Shirt</span>
+        </button>
+        <button class="prod-card" data-product="cap">
+          <svg viewBox="0 0 100 100" fill="none">
+            <path d="M22 62 C22 36 34 22 50 22 C66 22 78 36 78 62 Z"
+                  fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M16 62 Q50 82 84 62 Q50 94 16 62 Z"
+                  fill="currentColor" opacity=".28" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="50" cy="25" r="3" fill="currentColor"/>
+          </svg>
+          <span>Cap</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="sec">
+      <div class="sec-head"><span class="step">02</span><h3>Choose Size</h3></div>
+      <div class="sizes" id="sizeRow"></div>
+      <div class="hint" id="sizeHint">Selected: <b>T‑Shirt — Medium</b></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="sec">
+      <div class="sec-head"><span class="step">03</span><h3>Print Size</h3></div>
+      <div class="printsizes" id="printSizeRow"></div>
+      <div class="hint" id="printHint">Print Size: <b>A4 — 210mm × 297mm</b></div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="sec">
+      <div class="sec-head"><span class="step">04</span><h3>Upload Logo / Picture</h3></div>
+      <label class="upload-btn">
+        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden>
+        ⬆ Upload Your Logo / Picture
+      </label>
+      <div class="printbox-wrap">
+        <div class="printbox" id="printBox">
+          <span class="printbox-empty">Logo<br>preview</span>
+          <img id="printBoxImg" alt="logo preview">
+        </div>
+        <p class="tiny">Drag this box onto the garment →</p>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ================= CENTER STAGE ================= -->
+  <section class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="view-label" id="viewLabel">Front View</div>
+      <svg id="stageSvg" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" aria-label="Mannequin preview">
+        <defs>
+          <!-- MANNEQUIN MATERIAL -->
+          <linearGradient id="gSkin" x1="0.12" y1="0" x2="0.88" y2="1">
+            <stop offset="0" stop-color="#f6f2ec"/>
+            <stop offset="0.45" stop-color="#ded7cc"/>
+            <stop offset="1" stop-color="#b3a898"/>
+          </linearGradient>
+          <linearGradient id="gSkinSide" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#b9ae9e"/>
+            <stop offset="0.35" stop-color="#e6e0d6"/>
+            <stop offset="1" stop-color="#c2b8a9"/>
+          </linearGradient>
+
+          <!-- FABRIC SHADING (colour independent) -->
+          <linearGradient id="gShadeH" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#000" stop-opacity="0.34"/>
+            <stop offset="0.15" stop-color="#000" stop-opacity="0.07"/>
+            <stop offset="0.42" stop-color="#fff" stop-opacity="0.15"/>
+            <stop offset="0.63" stop-color="#fff" stop-opacity="0.03"/>
+            <stop offset="0.86" stop-color="#000" stop-opacity="0.12"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.38"/>
+          </linearGradient>
+          <linearGradient id="gShadeV" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.18"/>
+            <stop offset="0.26" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="0.74" stop-color="#000" stop-opacity="0.04"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.30"/>
+          </linearGradient>
+
+          <!-- FLOOR SHADOW -->
+          <radialGradient id="gFloor">
+            <stop offset="0" stop-color="#000" stop-opacity="0.62"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+
+          <!-- REUSABLE GARMENT PATHS -->
+          <path id="pShirt" d="M146 194 L254 194 L310 212 C334 224 350 262 358 306 L304 330
+            C298 296 286 266 270 250 L274 514 Q200 526 126 514 L130 250
+            C114 266 102 296 96 330 L42 306 C50 262 66 224 90 212 Z"/>
+          <path id="pShirtSide" d="M184 194 C160 206 150 246 148 296 C146 360 152 440 154 516
+            L256 516 C260 440 266 360 264 296 C262 246 248 206 226 194 Q205 186 184 194 Z"/>
+          <path id="pCapCrown" d="M158 100 C158 56 176 34 200 34 C224 34 242 56 242 100 Z"/>
+          <path id="pCapSide" d="M164 100 C164 56 182 34 206 34 C230 34 248 56 248 100 Z"/>
+
+          <!-- CLIP PATHS SO THE PRINT WRAPS THE GARMENT -->
+          <clipPath id="clipShirtFront">
+            <path d="M146 194 L254 194 L310 212 C334 224 350 262 358 306 L304 330
+              C298 296 286 266 270 250 L274 514 Q200 526 126 514 L130 250
+              C114 266 102 296 96 330 L42 306 C50 262 66 224 90 212 Z"/>
+          </clipPath>
+          <clipPath id="clipShirtSide">
+            <path d="M184 194 C160 206 150 246 148 296 C146 360 152 440 154 516
+              L256 516 C260 440 266 360 264 296 C262 246 248 206 226 194 Q205 186 184 194 Z"/>
+          </clipPath>
+          <clipPath id="clipCapFront"><use href="#pCapCrown"/></clipPath>
+        </defs>
+
+        <!-- ============ FRONT VIEW ============ -->
+        <g class="view" id="view-front" data-view="front">
+          <ellipse cx="200" cy="534" rx="118" ry="13" fill="url(#gFloor)"/>
+          <g class="scalable">
+
+            <!-- neck -->
+            <path d="M180 140 L180 194 Q200 206 220 194 L220 140 Z" fill="url(#gSkin)"/>
+            <!-- head -->
+            <path d="M200 44 C228 44 246 66 246 96 C246 118 238 138 224 148
+                     C216 154 208 156 200 156 C192 156 184 154 176 148
+                     C162 138 154 118 154 96 C154 66 172 44 200 44 Z" fill="url(#gSkin)"/>
+            <!-- torso -->
+            <path d="M150 196 C118 206 106 244 104 292 L102 420 C102 470 110 505 118 522
+                     L282 522 C290 505 298 470 298 420 L296 292 C294 244 282 206 250 196 Z"
+                  fill="url(#gSkin)"/>
+
+            <!-- ===== CAP (front) ===== -->
+            <g class="cap-group">
+              <use href="#pCapCrown" class="cap-fill"/>
+              <use href="#pCapCrown" fill="url(#gShadeH)"/>
+              <use href="#pCapCrown" fill="url(#gShadeV)"/>
+              <path d="M200 34 C191 56 187 78 187 100" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.5"/>
+              <path d="M200 34 C209 56 213 78 213 100" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.5"/>
+              <path class="cap-brim" d="M146 100 Q200 132 254 100 Q200 158 146 100 Z"/>
+              <path d="M146 100 Q200 132 254 100 Q200 158 146 100 Z" fill="url(#gShadeV)" opacity=".55"/>
+              <circle cx="200" cy="37" r="5" fill="#000" fill-opacity=".35"/>
+            </g>
+
+            <!-- ===== T-SHIRT (front) ===== -->
+            <g class="shirt-group">
+              <use href="#pShirt" class="shirt-fill"/>
+              <use href="#pShirt" fill="url(#gShadeH)"/>
+              <use href="#pShirt" fill="url(#gShadeV)"/>
+              <!-- neck opening -->
+              <path d="M164 192 Q200 248 236 192 Z" fill="#000" fill-opacity=".42"/>
+              <!-- ribbed collar -->
+              <path class="collar-rib" d="M164 192 Q200 248 236 192" fill="none"
+                    stroke-width="10" stroke-linecap="round"/>
+              <path d="M164 192 Q200 248 236 192" fill="none" stroke="#fff"
+                    stroke-opacity=".12" stroke-width="4" stroke-linecap="round"/>
+            </g>
+
+            <!-- ===== PRINT (front) ===== -->
+            <g clip-path="url(#clipShirtFront)">
+              <g id="printG-front" class="printG">
+                <rect class="print-guide" x="-1" y="-1" width="2" height="2"
+                      fill="none" stroke="#fff" stroke-opacity=".55"
+                      stroke-width="1.6" stroke-dasharray="5 4" pointer-events="none"/>
+                <image class="print-image" x="-1" y="-1" width="2" height="2"
+                       preserveAspectRatio="xMidYMid meet"/>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- ============ SIDE VIEW ============ -->
+        <g class="view" id="view-side" data-view="side" display="none">
+          <ellipse cx="205" cy="534" rx="92" ry="11" fill="url(#gFloor)"/>
+          <g class="scalable">
+            <!-- neck -->
+            <path d="M186 140 L186 194 Q206 204 226 194 L226 140 Z" fill="url(#gSkinSide)"/>
+            <!-- head (profile) -->
+            <ellipse cx="206" cy="96" rx="44" ry="54" fill="url(#gSkinSide)"/>
+            <!-- torso profile -->
+            <path d="M186 194 C162 206 152 246 150 296 C148 360 154 440 156 516
+                     L258 516 C262 440 268 360 266 296 C264 246 250 206 228 194 Z"
+                  fill="url(#gSkinSide)"/>
+
+            <!-- ===== CAP (side) ===== -->
+            <g class="cap-group">
+              <use href="#pCapSide" class="cap-fill"/>
+              <use href="#pCapSide" fill="url(#gShadeH)"/>
+              <use href="#pCapSide" fill="url(#gShadeV)"/>
+              <path class="cap-brim" d="M164 98 C136 100 120 112 114 126
+                       C134 136 152 132 166 120 Z"/>
+              <circle cx="206" cy="37" r="5" fill="#000" fill-opacity=".35"/>
+            </g>
+
+            <!-- ===== T-SHIRT (side) ===== -->
+            <g class="shirt-group">
+              <use href="#pShirtSide" class="shirt-fill"/>
+              <use href="#pShirtSide" fill="url(#gShadeH)"/>
+              <use href="#pShirtSide" fill="url(#gShadeV)"/>
+              <path d="M188 192 Q206 216 228 192" fill="none" class="collar-rib"
+                    stroke-width="9" stroke-linecap="round"/>
+            </g>
+
+            <!-- ===== PRINT (side, foreshortened) ===== -->
+            <g clip-path="url(#clipShirtSide)">
+              <g id="printG-side" class="printG">
+                <image class="print-image" x="-1" y="-1" width="2" height="2"
+                       preserveAspectRatio="xMidYMid meet"/>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- ============ BACK VIEW ============ -->
+        <g class="view" id="view-back" data-view="back" display="none">
+          <ellipse cx="200" cy="534" rx="118" ry="13" fill="url(#gFloor)"/>
+          <g class="scalable">
+            <path d="M180 140 L180 194 Q200 206 220 194 L220 140 Z" fill="url(#gSkin)"/>
+            <path d="M200 44 C228 44 246 66 246 96 C246 118 238 138 224 148
+                     C216 154 208 156 200 156 C192 156 184 154 176 148
+                     C162 138 154 118 154 96 C154 66 172 44 200 44 Z" fill="url(#gSkin)"/>
+            <path d="M150 196 C118 206 106 244 104 292 L102 420 C102 470 110 505 118 522
+                     L282 522 C290 505 298 470 298 420 L296 292 C294 244 282 206 250 196 Z"
+                  fill="url(#gSkin)"/>
+
+            <!-- ===== CAP (back) ===== -->
+            <g class="cap-group">
+              <use href="#pCapCrown" class="cap-fill"/>
+              <use href="#pCapCrown" fill="url(#gShadeH)"/>
+              <use href="#pCapCrown" fill="url(#gShadeV)"/>
+              <path class="cap-brim" d="M152 98 Q200 82 248 98 Q200 110 152 98 Z"/>
+              <rect x="194" y="96" width="12" height="14" rx="3" fill="#000" fill-opacity=".3"/>
+            </g>
+
+            <!-- ===== T-SHIRT (back) ===== -->
+            <g class="shirt-group">
+              <use href="#pShirt" class="shirt-fill"/>
+              <use href="#pShirt" fill="url(#gShadeH)"/>
+              <use href="#pShirt" fill="url(#gShadeV)"/>
+              <path d="M164 192 Q200 216 236 192 Z" fill="#000" fill-opacity=".38"/>
+              <path class="collar-rib" d="M164 192 Q200 216 236 192" fill="none"
+                    stroke-width="10" stroke-linecap="round"/>
+              <path d="M200 200 L200 514" stroke="#000" stroke-opacity=".13" stroke-width="1.6"/>
+              <rect x="186" y="206" width="28" height="14" rx="2.5" fill="#fff" fill-opacity=".9"/>
+              <rect x="190" y="211" width="20" height="2" rx="1" fill="#000" fill-opacity=".35"/>
+              <rect x="190" y="216" width="13" height="2" rx="1" fill="#000" fill-opacity=".22"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      <!-- LIVE LABELS -->
+      <div class="stage-badges">
+        <span class="badge" id="badgePrint">Print: <b>A4</b></span>
+        <span class="badge" id="badgeSize">Size: <b>M</b></span>
+        <span class="badge" id="badgePos">Position: <b>Front Chest</b></span>
+      </div>
+    </div>
+
+    <div class="viewbar" id="viewBar">
+      <button class="view-btn active" data-view="front">Front</button>
+      <button class="view-btn" data-view="side">Side</button>
+      <button class="view-btn" data-view="back">Back</button>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT PANEL ================= -->
+  <aside class="panel right">
+
+    <div class="sec">
+      <div class="sec-head"><span class="step">05</span><h3>Mannequin View</h3></div>
+      <div class="viewbar" id="viewBar2" style="margin-top:2px">
+        <button class="view-btn active" data-view="front">Front</button>
+        <button class="view-btn" data-view="side">Side</button>
+        <button class="view-btn" data-view="back">Back</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3 class="plain">Garment Colour</h3>
+      <div class="colors" id="colorRow"></div>
+    </div>
+
+    <div class="sec">
+      <h3 class="plain">Print Adjust</h3>
+      <label class="slider-row">Zoom
+        <input type="range" id="zoom" min="0.4" max="2.2" step="0.01" value="1">
+      </label>
+      <label class="slider-row">Rotate
+        <input type="range" id="rotate" min="-180" max="180" step="1" value="0">
+      </label>
+      <div class="nudge">
+        <button data-nudge="up" aria-label="Move up">▲</button>
+        <div>
+          <button data-nudge="left" aria-label="Move left">◀</button>
+          <button data-nudge="right" aria-label="Move right">▶</button>
+        </div>
+        <button data-nudge="down" aria-label="Move down">▼</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="actions">
+        <button class="btn danger" id="removePrint">Remove Print</button>
+        <button class="btn" id="resetAll">Reset Design</button>
+        <button class="btn primary" id="downloadBtn">⤓ Download Design</button>
+      </div>
+    </div>
+
+    <div class="sec price">
+      <div class="price-row"><span>Base garment</span><span id="priceBase">GH₵ 60</span></div>
+      <div class="price-row"><span>Size upgrade</span><span id="priceSize">+ GH₵ 0</span></div>
+      <div class="price-row"><span>Print (<span id="pricePrintLabel">A4</span>)</span><span id="pricePrint">+ GH₵ 50</span></div>
+      <div class="price-total"><span>Total</span><span id="priceTotal">GH₵ 110</span></div>
+    </div>
+
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONSTANTS & STATE
+   ========================================================= */
+const svg = document.getElementById('stageSvg');
+
+/* Print dimensions in SVG user units (width, height) */
+const PRINT_DIMS = {
+  tshirt: { A5:[52,74],  A4:[74,105], A3:[100,141], A2:[132,187] },
+  cap:    { A5:[22,31],  A4:[32,45],  A3:[42,59],   A2:[52,74]  }
+};
+
+/* Default snap position on the garment (SVG user units) */
+const DEFAULT_POS = { tshirt:[200,308], cap:[200,68] };
+
+/* Panel preview box dimensions (px) */
+const BOX_DIMS = { A5:[54,76], A4:[66,93], A3:[80,113], A2:[94,133] };
+
+/* Print-size button visual dimensions (px) — smallest → largest */
+const PS_BTN_DIMS = { A5:[40,46], A4:[47,55], A3:[55,65], A2:[63,75] };
+
+const PRINT_MM    = { A5:'148mm × 210mm', A4:'210mm × 297mm', A3:'297mm × 420mm', A2:'420mm × 594mm' };
+const PRINT_PRICE = { A5:30, A4:50, A3:80, A2:110 };
+const SIZE_PRICE  = { S:0, M:5, L:10, XL:15, XXL:20 };
+const SIZE_SCALE  = { S:0.955, M:1, L:1.045, XL:1.09, XXL:1.13 };
+const BASE_PRICE  = { tshirt:60, cap:40 };
+
+const SIZES = {
+  tshirt: [['S','S'],['M','M'],['L','L'],['XL','XL'],['XXL','XXL']],
+  cap:    [['S','Small'],['M','Medium'],['L','Large'],['XL','XL']]
+};
+
+const COLORS = [
+  { name:'Black',  hex:'#16161a' },
+  { name:'White',  hex:'#f1f1f3' },
+  { name:'Red',    hex:'#c0392b' },
+  { name:'Blue',   hex:'#1f4fa8' },
+  { name:'Green',  hex:'#257a3e' },
+  { name:'Yellow', hex:'#e3c23c' }
+];
+
+const state = {
+  product:'tshirt',
+  size:'M',
+  printSize:'A4',
+  color:'#16161a',
+  view:'front',
+  print:{ img:null, x:200, y:308, scale:1, rot:0 }
+};
+
+/* =========================================================
+   SMALL HELPERS
+   ========================================================= */
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+
+/** Mix a hex colour toward black (p<0) or white (p>0). */
+function shade(hex, p){
+  const r = parseInt(hex.substr(1,2),16);
+  const g = parseInt(hex.substr(3,2),16);
+  const b = parseInt(hex.substr(5,2),16);
+  const t = p < 0 ? 0 : 255;
+  const a = Math.abs(p);
+  const mix = v => Math.round((t - v) * a + v);
+  return '#' + [mix(r),mix(g),mix(b)].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+/** Perceived brightness — used to pick a contrasting guide stroke. */
+function isLight(hex){
+  const r = parseInt(hex.substr(1,2),16);
+  const g = parseInt(hex.substr(3,2),16);
+  const b = parseInt(hex.substr(5,2),16);
+  return (0.299*r + 0.587*g + 0.114*b) > 140;
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+/* =========================================================
+   PRODUCT / SIZE / PRINT-SIZE UI BUILDERS
+   ========================================================= */
+function buildSizeButtons(){
+  const row = document.getElementById('sizeRow');
+  row.innerHTML = '';
+  SIZES[state.product].forEach(([key,label]) => {
+    const b = document.createElement('button');
+    b.className = 'size-btn' + (state.size === key ? ' active' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      state.size = key;
+      buildSizeButtons();
+      applySize();
+      updateUI();
+      updatePrice();
+    });
+    row.appendChild(b);
+  });
+}
+
+function buildPrintSizeButtons(){
+  const row = document.getElementById('printSizeRow');
+  row.innerHTML = '';
+  ['A5','A4','A3','A2'].forEach(key => {
+    const [w,h] = PS_BTN_DIMS[key];
+    const b = document.createElement('button');
+    b.className = 'ps-btn' + (state.printSize === key ? ' active' : '');
+    b.style.width  = w + 'px';
+    b.style.height = h + 'px';
+    b.innerHTML = `<span>${key}</span><small>${w}px</small>`;
+    b.addEventListener('click', () => {
+      state.printSize = key;
+      buildPrintSizeButtons();
+      updatePrintBoxSize();
+      updatePrint();
+      updateUI();
+      updatePrice();
+    });
+    row.appendChild(b);
+  });
+}
+
+function buildColorSwatches(){
+  const row = document.getElementById('colorRow');
+  row.innerHTML = '';
+  COLORS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'swatch' + (state.color === c.hex ? ' active' : '');
+    b.style.background = c.hex;
+    b.title = c.name;
+    b.addEventListener('click', () => {
+      state.color = c.hex;
+      buildColorSwatches();
+      applyColor();
+    });
+    row.appendChild(b);
+  });
+}
+
+/* =========================================================
+   APPLY FUNCTIONS
+   ========================================================= */
+
+/** Show / hide cap & shirt groups according to the chosen product. */
+function applyProduct(){
+  const isCap = state.product === 'cap';
+  svg.querySelectorAll('.cap-group').forEach(g =>
+    g.setAttribute('display', isCap ? 'inline' : 'none'));
+  svg.querySelectorAll('.shirt-group').forEach(g =>
+    g.setAttribute('display', isCap ? 'none' : 'inline'));
+
+  // keep the header + product-card selection in sync
+  document.querySelectorAll('.ptab').forEach(b =>
+    b.classList.toggle('active', b.dataset.product === state.product));
+  document.querySelectorAll('.prod-card').forEach(b =>
+    b.classList.toggle('active', b.dataset.product === state.product));
+}
+
+/** Slightly resize the mannequin so the chosen size is visible. */
+function applySize(){
+  const s = SIZE_SCALE[state.size] || 1;
+  svg.querySelectorAll('.scalable').forEach(g => {
+    g.style.transform = `scale(${s})`;
+  });
+}
+
+/** Repaint the garment with the chosen colour. */
+function applyColor(){
+  const c    = state.color;
+  const dark = shade(c, -0.3);
+  svg.querySelectorAll('.shirt-fill').forEach(el => el.setAttribute('fill', c));
+  svg.querySelectorAll('.cap-fill').forEach(el   => el.setAttribute('fill', c));
+  svg.querySelectorAll('.cap-brim').forEach(el   => el.setAttribute('fill', dark));
+  svg.querySelectorAll('.collar-rib').forEach(el => el.setAttribute('stroke', dark));
+
+  // guide line contrast
+  svg.querySelectorAll('.print-guide').forEach(el => {
+    el.setAttribute('stroke', isLight(c) ? '#000' : '#fff');
+    el.setAttribute('stroke-opacity', isLight(c) ? '0.45' : '0.6');
+  });
+}
+
+/** Switch between FRONT / SIDE / BACK with a flip animation. */
+function applyView(v, animate = true){
+  state.view = v;
+  svg.querySelectorAll('.view').forEach(g =>
+    g.setAttribute('display', g.dataset.view === v ? 'inline' : 'none'));
+
+  document.querySelectorAll('.view-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.view === v));
+
+  document.getElementById('viewLabel').textContent =
+    v.charAt(0).toUpperCase() + v.slice(1) + ' View';
+
+  if (animate){
+    svg.classList.remove('flipping');
+    void svg.getBoundingClientRect();  /* force reflow to restart animation */
+    svg.classList.add('flipping');
+  }
+  updateUI();
+}
+
+/** Push the current print geometry into every print group. */
+function updatePrint(){
+  const [w,h] = PRINT_DIMS[state.product][state.printSize];
+  const p = state.print;
+
+  /* Images */
+  svg.querySelectorAll('.print-image').forEach(el => {
+    el.setAttribute('x', -w/2);
+    el.setAttribute('y', -h/2);
+    el.setAttribute('width', w);
+    el.setAttribute('height', h);
+    if (p.img){
+      el.setAttribute('href', p.img);
+      el.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', p.img);
+    } else {
+      el.removeAttribute('href');
+      el.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    }
+  });
+
+  /* Dashed guides (only while no image is uploaded) */
+  svg.querySelectorAll('.print-guide').forEach(el => {
+    el.setAttribute('x', -w/2);
+    el.setAttribute('y', -h/2);
+    el.setAttribute('width', w);
+    el.setAttribute('height', h);
+    el.setAttribute('display', p.img ? 'none' : 'inline');
+  });
+
+  /* Front group */
+  const gF = document.getElementById('printG-front');
+  if (gF){
+    gF.style.transform =
+      `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.scale})`;
+  }
+
+  /* Side group — squashed horizontally to read as an edge-on print */
+  const gS = document.getElementById('printG-side');
+  if (gS){
+    const sideOffset = state.product === 'cap' ? -42 : -48;
+    gS.style.transform =
+      `translate(${p.x + sideOffset}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.scale*0.22}, ${p.scale})`;
+  }
+}
+
+/** Resize the little preview box in the upload panel. */
+function updatePrintBoxSize(){
+  const box = document.getElementById('printBox');
+  const [w,h] = BOX_DIMS[state.printSize];
+  box.style.width  = w + 'px';
+  box.style.height = h + 'px';
+}
+
+/** Badges / hints / labels. */
+function updateUI(){
+  const isCap = state.product === 'cap';
+  const sizeLabel = (SIZES[state.product].find(s => s[0] === state.size) || ['M','M'])[1];
+  const productLabel = isCap ? 'Cap' : 'T‑Shirt';
+
+  document.getElementById('sizeHint').innerHTML =
+    `Selected: <b>${productLabel} — ${sizeLabel}</b>`;
+
+  document.getElementById('printHint').innerHTML =
+    `Print Size: <b>${state.printSize} — ${PRINT_MM[state.printSize]}</b>`;
+
+  document.getElementById('badgePrint').innerHTML =
+    `Print: <b>${state.printSize}</b>`;
+  document.getElementById('badgeSize').innerHTML =
+    `${isCap ? 'Cap' : 'Shirt'} Size: <b>${sizeLabel}</b>`;
+
+  const posText = state.view === 'back'
+    ? 'Back (print hidden)'
+    : (state.view === 'side' ? 'Chest — Side' : (isCap ? 'Front Panel' : 'Front Chest'));
+  document.getElementById('badgePos').innerHTML =
+    `Position: <b>${posText}</b>`;
+}
+
+/** Price breakdown. */
+function updatePrice(){
+  const base = BASE_PRICE[state.product];
+  const sz   = SIZE_PRICE[state.size] || 0;
+  const pr   = PRINT_PRICE[state.printSize];
+  const total = base + sz + pr;
+
+  document.getElementById('priceBase').textContent  = 'GH₵ ' + base;
+  document.getElementById('priceSize').textContent  = '+ GH₵ ' + sz;
+  document.getElementById('pricePrint').textContent = '+ GH₵ ' + pr;
+  document.getElementById('pricePrintLabel').textContent = state.printSize;
+  document.getElementById('priceTotal').textContent = 'GH₵ ' + total;
+}
+
+/* =========================================================
+   PRODUCT SWITCHING
+   ========================================================= */
+function setProduct(prod){
+  if (state.product === prod) return;
+  state.product = prod;
+
+  /* Keep the size valid for the new product */
+  const valid = SIZES[prod].map(s => s[0]);
+  if (!valid.includes(state.size)) state.size = 'M';
+
+  /* Snap the print back to that garment's default spot */
+  const [dx,dy] = DEFAULT_POS[prod];
+  state.print.x = dx;
+  state.print.y = dy;
+  state.print.scale = 1;
+  state.print.rot = 0;
+  document.getElementById('zoom').value = 1;
+  document.getElementById('rotate').value = 0;
+
+  buildSizeButtons();
+  applyProduct();
+  applySize();
+  updatePrintBoxSize();
+  updatePrint();
+  updateUI();
+  updatePrice();
+  toast(prod === 'cap' ? 'Cap selected' : 'T‑Shirt selected');
+}
+
+/* Header + product cards */
+document.querySelectorAll('.ptab').forEach(b =>
+  b.addEventListener('click', () => setProduct(b.dataset.product)));
+document.querySelectorAll('.prod-card').forEach(b =>
+  b.addEventListener('click', () => setProduct(b.dataset.product)));
+
+/* =========================================================
+   VIEW SWITCHER (both bars)
+   ========================================================= */
+document.querySelectorAll('.view-btn').forEach(btn =>
+  btn.addEventListener('click', () => applyView(btn.dataset.view)));
+
+/* =========================================================
+   COLOUR SWATCHES
+   ========================================================= */
+buildColorSwatches();
+
+/* =========================================================
+   UPLOAD LOGO
+   ========================================================= */
+const fileInput  = document.getElementById('fileInput');
+const printBox   = document.getElementById('printBox');
+const printBoxImg= document.getElementById('printBoxImg');
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')){ toast('Please choose a JPG or PNG'); return; }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.print.img = ev.target.result;
+
+    /* Reset transform and snap to the garment's default spot */
+    const [dx,dy] = DEFAULT_POS[state.product];
+    state.print.x = dx;
+    state.print.y = dy;
+    state.print.scale = 1;
+    state.print.rot = 0;
+    document.getElementById('zoom').value = 1;
+    document.getElementById('rotate').value = 0;
+
+    printBoxImg.src = ev.target.result;
+    printBox.classList.add('has-img');
+
+    updatePrint();
+    popPrintIn();
+    applyView('front');
+    toast('Logo uploaded — design placed!');
+  };
+  reader.readAsDataURL(file);
+});
+
+/* =========================================================
+   POP-IN ANIMATION (when a design lands on the garment)
+   ========================================================= */
+function popPrintIn(){
+  const g = document.getElementById('printG-front');
+  if (!g) return;
+  const p = state.print;
+
+  g.classList.remove('pop');
+  g.style.transition = 'none';
+  g.style.opacity = '0';
+  g.style.transform =
+    `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.scale * 2.4})`;
+  g.getBoundingClientRect();          /* force reflow */
+
+  g.style.transition = '';
+  g.classList.add('pop');
+
+  requestAnimationFrame(() => {
+    g.style.opacity = '1';
+    updatePrint();
+    setTimeout(() => g.classList.remove('pop'), 700);
+  });
+}
+
+/* =========================================================
+   DRAG THE PANEL PRINT-BOX ONTO THE STAGE
+   ========================================================= */
+let boxDrag = null;
+
+printBox.addEventListener('pointerdown', e => {
+  if (!state.print.img) { toast('Upload a logo first'); return; }
+  e.preventDefault();
+
+  const r = printBox.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  ghost.style.width  = r.width + 'px';
+  ghost.style.height = r.height + 'px';
+  ghost.style.backgroundImage = `url("${state.print.img}")`;
+  document.body.appendChild(ghost);
+
+  boxDrag = { ghost };
+  moveGhost(e.clientX, e.clientY);
+
+  window.addEventListener('pointermove', onBoxDragMove);
+  window.addEventListener('pointerup', onBoxDragEnd);
+  window.addEventListener('pointercancel', onBoxDragEnd);
+});
+
+function moveGhost(x, y){
+  if (!boxDrag) return;
+  boxDrag.ghost.style.left = x + 'px';
+  boxDrag.ghost.style.top  = y + 'px';
+}
+function onBoxDragMove(e){ moveGhost(e.clientX, e.clientY); }
+
+function onBoxDragEnd(e){
+  window.removeEventListener('pointermove', onBoxDragMove);
+  window.removeEventListener('pointerup', onBoxDragEnd);
+  window.removeEventListener('pointercancel', onBoxDragEnd);
+  if (!boxDrag) return;
+
+  boxDrag.ghost.remove();
+
+  /* Was the drop inside the stage? */
+  const stageRect = document.getElementById('stage').getBoundingClientRect();
+  const inside = e.clientX >= stageRect.left && e.clientX <= stageRect.right &&
+                 e.clientY >= stageRect.top  && e.clientY <= stageRect.bottom;
+
+  boxDrag = null;
+
+  if (inside){
+    /* Snap to the garment and animate in */
+    const [dx,dy] = DEFAULT_POS[state.product];
+    state.print.x = dx;
+    state.print.y = dy;
+    applyView('front', true);
+    updatePrint();
+    popPrintIn();
+    toast('Design snapped onto the garment ✓');
+  }
+}
+
+/* =========================================================
+   DRAG THE PRINT DIRECTLY ON THE MANNEQUIN
+   ========================================================= */
+let printDrag = null;
+
+function svgPointFromEvent(evt, el){
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX;
+  pt.y = evt.clientY;
+  const ctm = el.getScreenCTM();
+  if (!ctm) return { x:0, y:0 };
+  return pt.matrixTransform(ctm.inverse());
+}
+
+svg.addEventListener('pointerdown', e => {
+  if (!state.print.img) return;
+  const target = e.target;
+  if (!target.classList || !target.classList.contains('print-image')) return;
+  if (state.view === 'back') return;
+
+  e.preventDefault();
+  const viewGroup = document.querySelector('.view:not([display="none"]) .scalable');
+  if (!viewGroup) return;
+
+  const start = svgPointFromEvent(e, viewGroup);
+  printDrag = {
+    el: viewGroup,
+    offsetX: state.print.x - start.x,
+    offsetY: state.print.y - start.y
+  };
+
+  const g = document.getElementById('printG-front');
+  if (g) g.classList.add('dragging');
+
+  window.addEventListener('pointermove', onPrintDragMove);
+  window.addEventListener('pointerup', onPrintDragEnd);
+  window.addEventListener('pointercancel', onPrintDragEnd);
+});
+
+function onPrintDragMove(e){
+  if (!printDrag) return;
+  const pt = svgPointFromEvent(e, printDrag.el);
+  state.print.x = clamp(pt.x + printDrag.offsetX, 60, 340);
+  state.print.y = clamp(pt.y + printDrag.offsetY, 55, 520);
+  updatePrint();
+}
+
+function onPrintDragEnd(){
+  window.removeEventListener('pointermove', onPrintDragMove);
+  window.removeEventListener('pointerup', onPrintDragEnd);
+  window.removeEventListener('pointercancel', onPrintDragEnd);
+  const g = document.getElementById('printG-front');
+  if (g) g.classList.remove('dragging');
+  printDrag = null;
+  updateUI();
+}
+
+/* =========================================================
+   SLIDERS + NUDGE PAD
+   ========================================================= */
+document.getElementById('zoom').addEventListener('input', e => {
+  state.print.scale = parseFloat(e.target.value);
+  updatePrint();
+});
+
+document.getElementById('rotate').addEventListener('input', e => {
+  state.print.rot = parseFloat(e.target.value);
+  updatePrint();
+});
+
+document.querySelectorAll('[data-nudge]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const step = 8;
+    switch (btn.dataset.nudge){
+      case 'up':    state.print.y -= step; break;
+      case 'down':  state.print.y += step; break;
+      case 'left':  state.print.x -= step; break;
+      case 'right': state.print.x += step; break;
+    }
+    state.print.x = clamp(state.print.x, 60, 340);
+    state.print.y = clamp(state.print.y, 55, 520);
+    updatePrint();
+  });
+});
+
+/* =========================================================
+   REMOVE / RESET / DOWNLOAD
+   ========================================================= */
+document.getElementById('removePrint').addEventListener('click', () => {
+  state.print.img = null;
+  state.print.scale = 1;
+  state.print.rot = 0;
+  document.getElementById('zoom').value = 1;
+  document.getElementById('rotate').value = 0;
+  fileInput.value = '';
+  printBoxImg.removeAttribute('src');
+  printBox.classList.remove('has-img');
+  updatePrint();
+  toast('Print removed');
+});
+
+document.getElementById('resetAll').addEventListener('click', () => {
+  state.product = 'tshirt';
+  state.size = 'M';
+  state.printSize = 'A4';
+  state.color = COLORS[0].hex;
+  state.print = { img:null, x:200, y:308, scale:1, rot:0 };
+
+  document.getElementById('zoom').value = 1;
+  document.getElementById('rotate').value = 0;
+  fileInput.value = '';
+  printBoxImg.removeAttribute('src');
+  printBox.classList.remove('has-img');
+
+  buildSizeButtons();
+  buildPrintSizeButtons();
+  buildColorSwatches();
+  applyProduct();
+  applySize();
+  applyColor();
+  updatePrintBoxSize();
+  updatePrint();
+  applyView('front');
+  updateUI();
+  updatePrice();
+  toast('Design reset');
+});
+
+/* ---------- DOWNLOAD (canvas snapshot of the FRONT view) ---------- */
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  try{
+    const clone = svg.cloneNode(true);
+
+    /* Keep only the front view so the export is clean */
+    clone.querySelectorAll('.view').forEach(g => {
+      if (g.dataset.view !== 'front') g.remove();
+    });
+    /* Remove the dashed guide */
+    clone.querySelectorAll('.print-guide').forEach(el => el.remove());
+    /* Make sure the front view is visible */
+    const front = clone.querySelector('#view-front');
+    if (front) front.removeAttribute('display');
+
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+    clone.setAttribute('width', 800);
+    clone.setAttribute('height', 1120);
+
+    const data = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([data], { type:'image/svg+xml;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width  = 800;
+      canvas.height = 1120;
+      const ctx = canvas.getContext('2d');
+
+      /* Studio backdrop */
+      const grad = ctx.createLinearGradient(0, 0, 0, 1120);
+      grad.addColorStop(0, '#26262f');
+      grad.addColorStop(1, '#101014');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 800, 1120);
+
+      ctx.drawImage(img, 0, 0, 800, 1120);
+
+      /* Brand stamp */
+      const brand = (document.getElementById('brandName').value || 'ATELIER').toUpperCase();
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.textAlign = 'center';
+      ctx.fillText(brand, 400, 1060);
+      ctx.font = '600 15px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(215,255,62,.9)';
+      ctx.fillText(`${state.product === 'cap' ? 'CAP' : 'T-SHIRT'} · ${state.size} · PRINT ${state.printSize}`, 400, 1088);
+
+      URL.revokeObjectURL(url);
+
+      const a = document.createElement('a');
+      a.download = `${brand.toLowerCase()}-design-front.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      toast('Design downloaded ✓');
+    };
+    img.onerror = () => { toast('Could not export — try again'); URL.revokeObjectURL(url); };
+    img.src = url;
+
+  } catch(err){
+    console.error(err);
+    toast('Export not supported here');
+  }
+});
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+function boot(){
+  buildSizeButtons();
+  buildPrintSizeButtons();
+  buildColorSwatches();
+  updatePrintBoxSize();
+  applyProduct();
+  applySize();
+  applyColor();
+  updatePrint();
+  applyView('front', false);
+  updateUI();
+  updatePrice();
+}
+boot();
+
+/* Re-apply the size transform on resize (keeps everything crisp) */
+window.addEventListener('resize', () => { applySize(); });
+</script>
+</body>
+</html>
