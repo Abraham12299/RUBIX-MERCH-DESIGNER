@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATELIER — Custom print studio</title>
+<meta name="claude:search" content="A custom clothing print designer: upload a logo, choose a T-shirt or cap, garment size S to XXL and print size A5, A4, A3 or A2, and see the print at true centimetre scale on a mannequin or flat-lay, with a colour wheel for the garment. It checks print resolution in DPI, warns when a print is too big for the shirt, measures placement from the collar and builds a printer spec sheet and price. Similar to a print-on-demand product customiser or mockup generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eeede8,#0a0a0c);--panel:light-dark(#ffffff,#131317);--panel2:light-dark(#f4f3ef,#1b1b21);
+  --line:light-dark(#dddbd3,#272730);--ink:light-dark(#141416,#f2f2f5);--mute:light-dark(#6b6a64,#8c8c99);
+  --acc:#d7ff3e;--acc-ink:#12140a;--warn:#ffb020;--bad:#ff5a4f;--good:#3ddc84;--stage:light-dark(#e2e0da,#121216)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;font-stretch:118%;line-height:1.05}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 18px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:var(--acc-ink);font-weight:900;font-stretch:125%}
+#brandName{background:none;border:0;font-weight:900;font-stretch:125%;font-size:20px;letter-spacing:.06em;width:clamp(110px,24vw,220px);padding:6px 8px;border-radius:8px}
+#brandName:hover{background:var(--panel2)}
+.ptabs{margin-left:auto;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.ptabs button{border:0;background:none;padding:0 18px;height:38px;border-radius:999px;font-weight:800;font-size:14px;color:var(--mute)}
+.ptabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="brand"><div class="mark">A</div><input id="brandName" value="ATELIER" maxlength="22" spellcheck="false" aria-label="Brand name"></div>
+  <div class="ptabs" id="ptabs"><button data-p="tee" aria-pressed="true">T‑shirt</button><button data-p="cap" aria-pressed="false">Cap</button></div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;padding:14px;align-items:start}
+@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 330px}.left{grid-column:1/-1;order:3}}
+@media(max-width:780px){.app{grid-template-columns:minmax(0,1fr)}.left,.right{grid-column:auto}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.col{display:flex;flex-direction:column;gap:14px}
+.k{font-size:12px;font-weight:800;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+.k b{color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 0 auto;min-width:48px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.meas{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.meas div{background:var(--panel2);border-radius:10px;padding:8px;text-align:center}
+.meas b{display:block;font-size:18px;font-stretch:115%}
+.meas span{font-size:11px;color:var(--mute)}
+</style>
+<main class="app">
+<aside class="col left">
+  <section class="card">
+    <p class="k">Garment size <b id="sizeName">M</b></p>
+    <div class="seg" id="sizes"></div>
+    <div class="meas" id="meas"></div>
+    <p style="font-size:12px;color:var(--mute);margin:10px 0 0" id="measNote">Standard unisex tee chart (flat measurements). Edit SIZE_CHART to match your blanks.</p>
+  </section>
+
+<style>
+.wheel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#wheel{width:156px;height:156px;touch-action:none;cursor:crosshair;border-radius:50%}
+.hexrow{display:flex;flex-direction:column;gap:8px}
+.chip{width:100%;height:54px;border-radius:14px;border:1px solid var(--line)}
+#hex{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-weight:700;text-transform:uppercase;font-size:16px;letter-spacing:.02em}
+.fab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:12px}
+.fab button{aspect-ratio:1;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.fab button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.trimrow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:700}
+.trimrow input{width:20px;height:20px;accent-color:var(--acc)}
+</style>
+  <section class="card">
+    <p class="k">Garment colour <b id="colName">Black</b></p>
+    <div class="wheel">
+      <canvas id="wheel" width="352" height="352" aria-label="Colour wheel: drag the outer ring for hue and the inner square for shade"></canvas>
+      <div class="hexrow"><div class="chip" id="chip"></div><label style="font-size:12px;color:var(--mute);font-weight:700">Hex<input id="hex" value="#16161A" maxlength="7"></label></div>
+    </div>
+    <div class="fab" id="fabrics"></div>
+    <label class="trimrow"><input type="checkbox" id="trimOn"> Contrast collar &amp; cuffs</label>
+  </section>
+</aside>
+
+<style>
+.stagecol{display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;background:#f1f1f1;border:1px solid var(--line);border-radius:22px;overflow:hidden;min-height:560px}
+.canvwrap{position:relative;height:min(78vh,820px);min-height:520px}
+#cv{display:block;width:100%;height:100%;object-fit:contain}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#loading{position:absolute;inset:0;display:none;place-items:center;font-weight:800;color:#555;background:rgba(241,241,241,.75)}
+.bar{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.bar>*{pointer-events:auto}
+.pill{display:flex;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
+.pill button{border:0;background:none;height:38px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px;color:var(--mute)}
+.pill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.spacer{flex:1}
+.scale{position:absolute;right:14px;bottom:14px;font-size:12px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.scale i{display:block;height:6px;border:2px solid var(--mute);border-top:0}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);border:3px dashed var(--acc);border-radius:22px;font-weight:900;font-size:22px;font-stretch:120%}
+.stage.dragover .drop{display:grid}
+.legend{display:flex;gap:10px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tag b{font-stretch:115%}
+</style>
+<section class="stagecol">
+  <div class="stage" id="stage">
+    <div class="canvwrap"><canvas id="cv" width="960" height="1200" aria-label="Photo-real garment preview at true scale"></canvas>
+    <svg id="svg" viewBox="0 0 960 1200" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g id="scene"></g></svg>
+    <div id="loading">Loading studio render…</div></div>
+    <div class="bar">
+      <div class="pill" id="views"><button data-v="front" aria-pressed="true">Front</button><button data-v="back" aria-pressed="false">Back</button><button data-v="side" aria-pressed="false">Side</button></div>
+      <span class="spacer"></span>
+      <div class="pill"><button id="measBtn" aria-pressed="true">Measurements</button></div>
+    </div>
+    <div class="scale" id="scaleBar"><span>10 cm</span><i id="scaleI"></i></div>
+    <div class="drop">Drop artwork to place it</div>
+  </div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<style>
+.right .tabs{display:flex;gap:6px;margin-bottom:12px}
+.right .tabs button{flex:1;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.right .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.up{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--mute) 60%,transparent);font-weight:800;cursor:pointer;background:var(--panel2)}
+.up:hover{border-color:var(--acc)}
+.art{display:none;gap:10px;align-items:center;margin-top:10px}
+.art.on{display:flex}
+.art .thumb{width:64px;height:64px;border-radius:10px;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/12px 12px;display:grid;place-items:center;overflow:hidden;flex:none}
+.art img{max-width:100%;max-height:100%}
+.art small{display:block;color:var(--mute);font-size:12px}
+.art button{margin-left:auto;height:36px;border-radius:9px;border:1px solid var(--line);background:none;padding:0 10px;font-weight:700;font-size:12px}
+.papers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-top:4px}
+.papers button{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+.papers button i{display:block;border:2px solid currentColor;border-radius:2px;opacity:.7}
+.papers button small{font-size:10.5px;color:var(--mute);font-weight:600;white-space:nowrap}
+.papers button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.papers button[aria-pressed=true] small{color:#3d4512}
+.row2{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.nud{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px);gap:4px}
+.nud button{border:1px solid var(--line);background:var(--panel2);border-radius:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-top:10px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.qual{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.q{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35;background:var(--panel2);border-radius:10px;padding:9px 10px}
+.q i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
+.q.good i{background:var(--good)}.q.warn i{background:var(--warn)}.q.bad i{background:var(--bad)}
+.price .r{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);padding:3px 0}
+.price .t{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;font-weight:900;font-stretch:118%}
+.price .t span:last-child{font-size:28px;color:light-dark(#4a5a00,var(--acc))}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.qty input{width:52px;height:36px;text-align:center;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:14px}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);grid-column:1/-1}
+.btn:hover{border-color:var(--mute)}
+</style>
+<aside class="col right">
+  <section class="card">
+    <div class="tabs" id="slotTabs"></div>
+    <label class="up"><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>⬆ Upload artwork <span style="font-weight:600;color:var(--mute);font-size:13px">or drop it on the stage</span></label>
+    <div class="art" id="art"><div class="thumb"><img id="artImg" alt="Uploaded artwork"></div><div><b id="artName"></b><small id="artMeta"></small></div><button id="removeArt">Remove</button></div>
+
+    <p class="k" style="margin-top:16px">Print size <b id="paperName"></b></p>
+    <div class="papers" id="papers"></div>
+    <div class="row2"><div class="seg" id="orient" style="flex:1"><button data-o="portrait" aria-pressed="true">Portrait</button><button data-o="landscape" aria-pressed="false">Landscape</button></div></div>
+
+    <p class="k" style="margin-top:16px">Placement <b id="placeName"></b></p>
+    <div class="seg" id="places"></div>
+    <div class="row2">
+      <div class="nud"><span></span><button data-n="up" aria-label="Move up 0.5 cm">▲</button><span></span><button data-n="left" aria-label="Move left 0.5 cm">◀</button><button data-n="down" aria-label="Move down 0.5 cm">▼</button><button data-n="right" aria-label="Move right 0.5 cm">▶</button></div>
+      <div style="font-size:13px;color:var(--mute);line-height:1.4">Drag the print on the garment, or nudge 0.5 cm.<br><button id="recenter" style="border:0;background:none;padding:6px 0;text-decoration:underline;font-weight:700;color:var(--ink)">Re-centre</button></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="knock"> Remove white background</label>
+    <div class="qual" id="qual"></div>
+  </section>
+
+  <section class="card price">
+    <p class="k">Price <span class="qty"><button id="qm" aria-label="Fewer">−</button><input id="qty" type="number" min="1" value="1" aria-label="Quantity"><button id="qp" aria-label="More">+</button></span></p>
+    <div id="priceRows"></div>
+    <div class="t"><span>Total</span><span id="total"></span></div>
+    <p style="font-size:12px;color:var(--mute);margin:8px 0 0">Sample prices — edit PRICES in the script.</p>
+    <div class="acts">
+      <button class="btn pri" id="mockBtn">Save mockup image</button>
+      <button class="btn" id="specBtn">Copy print spec</button>
+      <button class="btn" id="resetBtn">Reset design</button>
+    </div>
+  </section>
+</aside>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+.modal.on{display:grid}
+.modal .box{background:var(--panel);border-radius:18px;padding:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal img{width:100%;border-radius:12px;background:#111}
+.modal pre{white-space:pre-wrap;font-size:13px;background:var(--panel2);padding:10px;border-radius:10px;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);background:var(--acc);color:var(--acc-ink);font-weight:800;padding:12px 18px;border-radius:999px;z-index:90;transition:transform .3s}
+.toast.on{transform:translate(-50%,0)}
+</style>
+<div class="modal" id="modal" role="dialog" aria-label="Mockup and spec"><div class="box"><h2 style="font-size:28px">Your mockup</h2><img id="mockImg" alt="Rendered mockup of the design"><p style="font-size:13px;color:var(--mute);margin:0">Right-click or long-press the image to save it. The print spec below goes to your printer.</p><pre id="mockSpec"></pre><button class="btn pri" id="closeModal">Done</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ============================== CONFIG ==============================
+   All garment drawing is in CENTIMETRES. 1 SVG unit = 1 cm, so prints,
+   sizes and placements are to true scale against each other.          */
+const SIZE_CHART = {   // standard unisex tee, flat measurements in cm
+  S:  {chest:46, length:71, shoulder:42, sleeve:20, opening:16.5, armhole:21,   neck:17},
+  M:  {chest:51, length:74, shoulder:45, sleeve:21, opening:17.5, armhole:22.5, neck:17.5},
+  L:  {chest:56, length:76, shoulder:48, sleeve:22, opening:18.5, armhole:24,   neck:18},
+  XL: {chest:61, length:79, shoulder:51, sleeve:23, opening:19.5, armhole:25.5, neck:18.5},
+  XXL:{chest:66, length:81, shoulder:54, sleeve:24, opening:20.5, armhole:27,   neck:19}
+};
+const CAP_SIZES = { 'S/M':{circ:56, label:'S/M · 55–57 cm'}, 'L/XL':{circ:59, label:'L/XL · 58–60 cm'}, 'OS':{circ:58, label:'One size · adj.'} };
+const PAPER = { A5:[14.8,21], A4:[21,29.7], A3:[29.7,42], A2:[42,59.4] };
+const CAP_PRINT = { Small:[6,4], Standard:[10,5.5], Max:[11.5,6] };
+const CAP_BACK_PRINT = { Small:[5,2], Standard:[7,2.5], Max:[8,3] };
+const PLATEN = [40.6, 50.8];             // largest common DTG/DTF platen, 16×20 in
+const PRICES = { base:{tee:60, cap:40}, size:{S:0,M:5,L:10,XL:15,XXL:20,'S/M':0,'L/XL':5,OS:0},
+                 print:{A5:30,A4:50,A3:80,A2:110,Small:20,Standard:30,Max:40}, currency:'GH₵' };
+const FABRICS = [['Black','#16161a'],['White','#f3f3f1'],['Heather grey','#a9aaa8'],['Navy','#1c2541'],['Red','#b3202a'],['Forest','#1f4d34'],
+                 ['Royal','#2246a8'],['Gold','#e1b93b'],['Cream','#efe7d4'],['Maroon','#5c1a22'],['Olive','#5b5f3a'],['Pink','#f2a6c0']];
+/* ==================================================================== */
+
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const svg = $('svg'), scene = $('scene');
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const f1 = n => (Math.round(n*10)/10).toFixed(1).replace(/\.0$/, '');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const blankSlot = paper => ({ img:null, raw:null, name:'', iw:0, ih:0, alpha:false, type:'', knock:false, paper, orient:'portrait', place:null, dx:0, dy:0 });
+const fresh = () => ({ product:'tee', size:'M', capSize:'OS', color:'#16161a', trim:false, view:'front', disp:'body', measure:true, slot:'front', qty:1,
+  slots:{ front:blankSlot('A4'), back:blankSlot('A3'), capFront:blankSlot('Standard') } });
+let S = fresh();
+S.slots.front.place = 'full'; S.slots.back.place = 'full'; S.slots.capFront.place = 'front';
+
+/* ---------------- colour helpers ---------------- */
+const hexToRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16, n>>8&255, n&255]; };
+const rgbToHex = (r,g,b) => '#' + [r,g,b].map(v => clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const mix = (h, t, a) => { const [r,g,b] = hexToRgb(h), [R,G,B] = hexToRgb(t); return rgbToHex(r+(R-r)*a, g+(G-g)*a, b+(B-b)*a); };
+const lum = h => { const [r,g,b] = hexToRgb(h).map(v => v/255); return .2126*r + .7152*g + .0722*b; };
+function rgbToHsv(r,g,b){ r/=255; g/=255; b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
+  if (d) h = mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4; return [(h*60+360)%360, mx ? d/mx : 0, mx]; }
+function hsvToHex(h,s,v){ const c=v*s, x=c*(1-Math.abs((h/60)%2-1)), m=v-c; const [r,g,b] = h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return rgbToHex((r+m)*255,(g+m)*255,(b+m)*255); }
+const colourName = h => (FABRICS.find(f => f[1].toLowerCase() === h.toLowerCase()) || [h.toUpperCase()])[0];
+
+/* ---------------- render assets (ortho Cycles renders, 1 px = 1/ppcm cm) ----------------
+   For every garment view there are three images:
+   <tag>.jpg       studio render with a white garment
+   <tag>_mask.png  R = recolourable fabric, G = trim (collar / cuffs / brim / mesh)
+   <tag>_uv.png    12-bit print coordinates packed in RGB: U = cm across the surface from centre front (or back),
+                   V = cm down from the high-point shoulder (tee) / up from the brim seam (cap)              */
+const FRONT_DROP = 8.5, BACK_DROP = 2.0, HPS_Z = 150, CAP_BRIM_Z = 164.8;
+const META = {
+  tee: { w:960, h:1200, ppcm:1200/118, cz:121 },
+  cap: { w:960, h:960, ppcm:960/40, cz:171 }
+};
+const cache = {};
+const LIN = new Float32Array(256).map((_, i) => { const c = i/255; return c <= .04045 ? c/12.92 : Math.pow((c + .055)/1.055, 2.4); });
+const SRGB = new Uint8ClampedArray(4097).map((_, i) => { const c = i/4096; return 255*(c <= .0031308 ? c*12.92 : 1.055*Math.pow(c, 1/2.4) - .055); });
+const toS = v => SRGB[v <= 0 ? 0 : v >= 1 ? 4096 : (v*4096) | 0];
+const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('missing ' + src)); im.src = src; });
+function pixels(im){ const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height); }
+function assetTag(){ return S.product === 'tee' ? `tee_${S.size}_${S.view}` : `cap_${S.view}`; }
+async function getView(tag){
+  if (cache[tag]) return cache[tag];
+  const [b, m, u] = await Promise.all([loadImage(`assets/${tag}.jpg`), loadImage(`assets/${tag}_mask.png`), loadImage(`assets/${tag}_uv.png`)]);
+  const B = pixels(b), M = pixels(m), UVp = pixels(u), n = B.width*B.height;
+  const U = new Float32Array(n), V = new Float32Array(n), P = new Uint8Array(n), shade = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = UVp.data[j], g = UVp.data[j+1], bl = UVp.data[j+2];
+    const u12 = (r << 4) | (g >> 4), v12 = ((g & 15) << 8) | bl;
+    if (u12) { P[i] = 1; U[i] = u12/4095*200 - 100; V[i] = v12/4095*200 - 50; }
+    shade[i] = LIN[(B.data[j]*.2126 + B.data[j+1]*.7152 + B.data[j+2]*.0722) | 0];
+  }
+  // normalise so the typical lit fabric (median of the garment) shows the exact chosen colour
+  const hist = new Uint32Array(256); let cnt = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 4) if (M.data[j] > 250) { hist[Math.min(255, shade[i]*255 | 0)]++; cnt++; }
+  let acc = 0, med = 200; for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc >= cnt*.6) { med = b; break; } }
+  const k = 255/Math.max(1, med); for (let i = 0; i < n; i++) shade[i] *= k;
+  return cache[tag] = { B, M, U, V, P, shade, w:B.width, h:B.height };
+}
+
+/* ---------------- print slot model ---------------- */
+const slotKeys = () => S.product === 'tee' ? ['front','back'] : ['capFront'];
+const slotFor = view => S.product === 'tee' ? (view === 'back' ? 'back' : 'front') : 'capFront';
+const cur = () => S.slots[S.slot];
+function boxDims(k){
+  const sl = S.slots[k];
+  let [w,h] = S.product === 'tee' ? PAPER[sl.paper] : CAP_PRINT[sl.paper];
+  if (S.product === 'tee' && sl.orient === 'landscape') [w,h] = [h,w];
+  return [w,h];
+}
+function printed(k){
+  const sl = S.slots[k], [W,H] = boxDims(k);
+  if (!sl.img) return [W,H];
+  const r = sl.iw/sl.ih; return r > W/H ? [W, W/r] : [H*r, H];
+}
+const PLACES = {
+  front:{ full:'Full front', center:'Centre chest', left:'Left chest' },
+  back: { full:'Full back', upper:'Upper back', yoke:'Back neck' },
+  capFront:{ front:'Front panel' }
+};
+function anchor(k){                         // print centre in surface cm: x across from centre line, y down from HPS (cap: up from brim is negative)
+  const [pw,ph] = printed(k), sl = S.slots[k];
+  if (k === 'capFront') return [0, -2.2 - ph/2];
+  const m = SIZE_CHART[S.size];
+  if (k === 'front') {
+    if (sl.place === 'left') return [9 + pw/2 - 4.5, FRONT_DROP + 6 + ph/2];
+    if (sl.place === 'center') return [0, Math.max(FRONT_DROP + 4 + ph/2, m.armhole + 3)];
+    return [0, FRONT_DROP + 7.5 + ph/2];            // full front: 7.5 cm (≈3 in) below the front collar
+  }
+  if (sl.place === 'yoke') return [0, BACK_DROP + 2.5 + ph/2];
+  if (sl.place === 'upper') return [0, BACK_DROP + 6 + ph/2];
+  return [0, BACK_DROP + 10 + ph/2];
+}
+const centre = k => { const [x,y] = anchor(k), sl = S.slots[k]; return [x + sl.dx, y + sl.dy]; };
+const neckOf = k => k === 'back' ? BACK_DROP : k === 'front' ? FRONT_DROP : -1;
+
+/* ---------------- artwork raster (sampled per pixel by the compositor) ---------------- */
+const artCache = new Map();
+async function artPixels(src){
+  if (artCache.has(src)) return artCache.get(src);
+  const im = await loadImage(src), sc = Math.min(1, 1400/Math.max(im.naturalWidth || 1400, im.naturalHeight || 1400));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round((im.naturalWidth || 1400)*sc)); c.height = Math.max(1, Math.round((im.naturalHeight || 1050)*sc));
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height); artCache.set(src, d); return d;
+}
+
+/* ---------------- compositor ---------------- */
+const cv = $('cv'), cx2 = cv.getContext('2d', { willReadFrequently:true });
+let lastView = null, out = null, busy = false, again = false;
+async function render(){
+  if (busy) { again = true; return; } busy = true;
+  try {
+    const tag = assetTag(); $('loading').style.display = cache[tag] ? 'none' : 'grid';
+    const v = await getView(tag); $('loading').style.display = 'none';
+    if (cv.width !== v.w || cv.height !== v.h) { cv.width = v.w; cv.height = v.h; svg.setAttribute('viewBox', `0 0 ${v.w} ${v.h}`); }
+    if (!out || out.width !== v.w || out.height !== v.h) out = cx2.createImageData(v.w, v.h);
+    const k = slotFor(S.view), sl = S.slots[k];
+    const art = sl.img ? await artPixels(sl.img) : null;
+    const [pw, ph] = printed(k), [pcx, pcy] = centre(k), x0 = pcx - pw/2, y0 = pcy - ph/2;
+    const base = hexToRgb(S.color).map(c => LIN[c]), Lb = .2126*base[0] + .7152*base[1] + .0722*base[2];
+    const trimHex = S.trim ? (lum(S.color) > .5 ? '#16161a' : '#f3f3f1') : S.color;
+    const trimC = hexToRgb(trimHex).map(c => LIN[c]), Lt = .2126*trimC[0] + .7152*trimC[1] + .0722*trimC[2];
+    const B = v.B.data, M = v.M.data, O = out.data, n = v.w*v.h;
+    const aw = art ? art.width : 0, ah = art ? art.height : 0, A = art ? art.data : null;
+    const showPrint = !!art;
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const mr = M[j], mg = M[j+1], cov = (mr > mg ? mr : mg)/255;
+      if (cov < .004) { O[j] = B[j]; O[j+1] = B[j+1]; O[j+2] = B[j+2]; O[j+3] = 255; continue; }
+      const isTrim = mg > mr, c = isTrim ? trimC : base, L = isTrim ? Lt : Lb, s = v.shade[i];
+      const hi = s > 1.12 ? (s - 1.12)*.35 : 0, lift = (1 - L)*.012*Math.min(1, s);   // sheen on raised folds; faint fibre bloom on dark cloth
+      let r = c[0]*s + hi + lift, g = c[1]*s + hi + lift, b = c[2]*s + hi + lift;
+      if (showPrint && v.P[i]) {
+        const x = (v.U[i] - x0)/pw, y = (v.V[i] - y0)/ph;
+        if (x >= 0 && x < 1 && y >= 0 && y < 1) {
+          const q = ((y*ah | 0)*aw + (x*aw | 0))*4, a = A[q+3]/255;
+          if (a > 0) { const ss = Math.min(s, 1.1)*.94 + .03;
+            r = r*(1-a) + LIN[A[q]]*ss*a; g = g*(1-a) + LIN[A[q+1]]*ss*a; b = b*(1-a) + LIN[A[q+2]]*ss*a; }
+        }
+      }
+      O[j]   = (B[j]   + (toS(r) - B[j])*cov) | 0;
+      O[j+1] = (B[j+1] + (toS(g) - B[j+1])*cov) | 0;
+      O[j+2] = (B[j+2] + (toS(b) - B[j+2])*cov) | 0;
+      O[j+3] = 255;
+    }
+    cx2.putImageData(out, 0, 0);
+    overlay(v, k);
+  } catch (e) { $('loading').style.display = 'grid'; $('loading').textContent = 'Could not load the garment renders (assets folder missing).'; console.error(e); }
+  busy = false; if (again) { again = false; render(); }
+}
+
+/* ---------------- overlay: print handle + measurements, drawn in render pixels ---------------- */
+function toPx(x, y){                         // surface cm -> image px (valid near the centre front / back)
+  const m = S.product === 'tee' ? META.tee : META.cap;
+  const z = S.product === 'tee' ? HPS_Z - y : CAP_BRIM_Z + (-y - 1);
+  return [m.w/2 + x*m.ppcm, m.h/2 - (z - m.cz)*m.ppcm];
+}
+const el = (tag, attrs={}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent||scene).appendChild(e); return e; };
+function overlay(v, k){
+  scene.innerHTML = '';
+  if (S.product === 'cap' && S.view !== 'front') return;
+  if (S.view === 'side') { if (S.measure && S.product === 'tee') { const m = SIZE_CHART[S.size]; const [, a] = toPx(0, 0), [, b] = toPx(0, m.length); dimPx(330, a, 330, b, `${m.length} cm length`, 'v', true); } return; }
+  const sl = S.slots[k], [bw,bh] = boxDims(k), [pw,ph] = printed(k), [cx,cy] = centre(k);
+  const [L, T] = toPx(cx - bw/2, cy - bh/2), [R, Bm] = toPx(cx + bw/2, cy + bh/2);
+  const g = el('g', { class:'print', 'data-k':k, style:'cursor:grab' });
+  el('rect', { x:L, y:T, width:R-L, height:Bm-T, fill:'rgba(0,0,0,0)', stroke: lum(S.color) > .5 ? '#000' : '#fff', 'stroke-opacity': sl.img ? .35 : .7, 'stroke-width':2, 'stroke-dasharray':'9 7' }, g);
+  if (!sl.img) { const t = el('text', { x:(L+R)/2, y:(T+Bm)/2, 'text-anchor':'middle', 'dominant-baseline':'middle', 'font-size':Math.max(16, (R-L)*.1), 'font-weight':800, fill: lum(S.color) > .5 ? '#000' : '#fff', 'fill-opacity':.6, 'font-family':'Archivo, sans-serif' }, g); t.textContent = `${sl.paper} print area`; }
+  if (!S.measure) return;
+  const [pl, pt] = toPx(cx - pw/2, cy - ph/2), [pr, pb] = toPx(cx + pw/2, cy + ph/2);
+  dimPx(pl, pt - 26, pr, pt - 26, `${f1(pw)} cm`, 'h');
+  dimPx(pr + 26, pt, pr + 26, pb, `${f1(ph)} cm`, 'v');
+  if (S.product === 'tee') {
+    const neck = neckOf(k), [, ny] = toPx(0, neck);
+    dimPx(pl - 22, ny, pl - 22, pt, `${f1(cy - ph/2 - neck)} cm below collar`, 'v', true);
+  } else {
+    const [, by] = toPx(0, -1); dimPx(pl - 22, pb, pl - 22, by, `${f1(-(cy + ph/2) - 1)} cm above brim`, 'v', true);
+  }
+}
+function dimPx(x1,y1,x2,y2,label,o,left){
+  const g = el('g', { class:'dim', 'pointer-events':'none' }), fs = S.product === 'tee' ? 25 : 22, t = 9;
+  el('line', { x1,y1,x2,y2, stroke:'#0b0b0d', 'stroke-width':5, 'stroke-opacity':.45 }, g);
+  el('line', { x1,y1,x2,y2, stroke:'#d7ff3e', 'stroke-width':2 }, g);
+  for (const [x,y] of [[x1,y1],[x2,y2]]) el('line', o==='h' ? { x1:x, y1:y-t, x2:x, y2:y+t, stroke:'#d7ff3e', 'stroke-width':2 } : { x1:x-t, y1:y, x2:x+t, y2:y, stroke:'#d7ff3e', 'stroke-width':2 }, g);
+  const tx = (x1+x2)/2 + (o==='v' ? (left ? -12 : 12) : 0), ty = (y1+y2)/2 - (o==='h' ? 10 : 0);
+  const txt = el('text', { x:tx, y:ty, 'font-size':fs, 'font-weight':800, 'font-family':'Archivo, sans-serif', fill:'#0b0b0d', 'text-anchor': o==='v' ? (left ? 'end' : 'start') : 'middle', 'dominant-baseline': o==='v' ? 'middle' : 'auto', stroke:'#d7ff3e', 'stroke-width':9, 'paint-order':'stroke', 'stroke-linejoin':'round' }, g);
+  txt.textContent = label;
+}
+
+/* ---------------- scale bar ---------------- */
+function updateScaleBar(){
+  const r = cv.getBoundingClientRect(); if (!r.width) return;
+  const m = S.product === 'tee' ? META.tee : META.cap, s = Math.min(r.width/m.w, r.height/m.h)*m.ppcm;
+  const cm = S.product === 'tee' ? 10 : 5;
+  $('scaleI').style.width = (cm*s) + 'px'; $('scaleBar').firstElementChild.textContent = `${cm} cm`;
+}
+new ResizeObserver(updateScaleBar).observe(cv);
+
+/* ---------------- quality & fit checks ---------------- */
+function checks(){
+  const out = [], k = S.slot, sl = S.slots[k], [pw,ph] = printed(k), [cx,cy] = centre(k);
+  if (sl.img) {
+    const dpi = Math.min(sl.iw/(pw/2.54), sl.ih/(ph/2.54));
+    out.push(dpi >= 300 ? ['good', `${Math.round(dpi)} DPI at ${f1(pw)} × ${f1(ph)} cm — sharp print.`]
+      : dpi >= 150 ? ['warn', `${Math.round(dpi)} DPI — acceptable, but 300 DPI is print standard. Supply ${Math.ceil(pw/2.54*300)} × ${Math.ceil(ph/2.54*300)} px for best results.`]
+      : ['bad', `${Math.round(dpi)} DPI — will print blurry. Use at least ${Math.ceil(pw/2.54*150)} × ${Math.ceil(ph/2.54*150)} px, or pick a smaller print size.`]);
+    if (!sl.alpha && !sl.knock && sl.type !== 'image/svg+xml') out.push(['warn', 'No transparency: the image background will print as a solid block. Use a transparent PNG or tick “Remove white background”.']);
+  } else out.push(['warn', 'No artwork on this side yet — upload a PNG (transparent, 300 DPI) or SVG.']);
+  if (S.product === 'tee') {
+    const m = SIZE_CHART[S.size], printable = m.chest - 12;
+    if (pw > PLATEN[0] || ph > PLATEN[1]) out.push(['bad', `${f1(pw)} × ${f1(ph)} cm is larger than a standard 40.6 × 50.8 cm print platen — needs an oversize / all-over print.`]);
+    if (pw > printable) out.push(['bad', `Wider than the printable area of size ${S.size} (≈${printable} cm) — the print will run into the side seams and armpits.`]);
+    else if (pw > printable - 4) out.push(['warn', `Close to the side seams on size ${S.size} — leaves under 2 cm each side.`]);
+    if (cy + ph/2 > m.length - 4) out.push(['bad', `The print runs past the hem on size ${S.size} (${m.length} cm long). Pick a smaller print or move it up.`]);
+    const neck = neckOf(k);
+    if (cy - ph/2 < neck + 1.5) out.push(['bad', 'Print overlaps the collar — move it down.']);
+    if (k === 'front' && sl.place === 'left' && pw > 12) out.push(['warn', 'Left-chest logos are usually 8–11 cm wide. Use A5 or a narrower logo.']);
+    if (Math.abs(cx) > .01 && sl.place !== 'left') out.push(['warn', `Off-centre by ${f1(Math.abs(cx))} cm.`]);
+  }
+  if (lum(S.color) < .45 && sl.img) out.push(['good', 'Dark garment: the printer will lay a white underbase (DTF / screen) so colours stay bright.']);
+  return out;
+}
+
+/* ---------------- UI builders ---------------- */
+function ui(){
+  // product tabs
+  [...$('ptabs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.product));
+  // sizes
+  const sizes = S.product === 'tee' ? Object.keys(SIZE_CHART) : Object.keys(CAP_SIZES);
+  const curSize = S.product === 'tee' ? S.size : S.capSize;
+  $('sizes').innerHTML = sizes.map(s => `<button data-s="${s}" aria-pressed="${s===curSize}">${s}</button>`).join('');
+  $('sizeName').textContent = S.product === 'tee' ? S.size : CAP_SIZES[S.capSize].label;
+  if (S.product === 'tee') { const m = SIZE_CHART[S.size];
+    $('meas').innerHTML = [['Chest', m.chest], ['Length', m.length], ['Sleeve', m.sleeve]].map(([a,b]) => `<div><b>${b}</b><span>${a} cm</span></div>`).join('');
+    $('measNote').textContent = 'Standard unisex tee, flat measurements. Edit SIZE_CHART to match your blanks.';
+  } else { const c = CAP_SIZES[S.capSize].circ;
+    $('meas').innerHTML = [['Head', c], ['Crown', 12.8], ['Brim', 7.6]].map(([a,b]) => `<div><b>${b}</b><span>${a} cm</span></div>`).join('');
+    $('measNote').textContent = '5-panel trucker cap: foam front, mesh back. Front print area up to 11.5 × 6 cm.';
+  }
+  // views
+  [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  $('measBtn').setAttribute('aria-pressed', S.measure);
+  // slot tabs
+  const names = { front:'Front print', back:'Back print', capFront:'Front panel' };
+  $('slotTabs').innerHTML = slotKeys().map(k => `<button data-k="${k}" aria-pressed="${k===S.slot}">${names[k]}${S.slots[k].img ? ' ●' : ''}</button>`).join('');
+  const sl = cur();
+  // papers
+  const opts = S.product === 'tee' ? PAPER : CAP_PRINT;
+  const maxD = Math.max(...Object.values(opts).flat());
+  $('papers').innerHTML = Object.entries(opts).map(([n,[w,h]]) => `<button data-p="${n}" aria-pressed="${n===sl.paper}"><i style="width:${Math.max(10,w/maxD*46)}px;height:${Math.max(8,h/maxD*46)}px"></i>${n}<small>${f1(w)}×${f1(h)} cm</small></button>`).join('');
+  const [bw,bh] = boxDims(S.slot), [pw,ph] = printed(S.slot);
+  $('paperName').textContent = sl.img ? `prints ${f1(pw)} × ${f1(ph)} cm` : `${f1(bw)} × ${f1(bh)} cm`;
+  $('orient').parentElement.style.display = S.product === 'tee' ? '' : 'none';
+  [...$('orient').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.o === sl.orient));
+  // placements
+  $('places').innerHTML = Object.entries(PLACES[S.slot]).map(([k,v]) => `<button data-pl="${k}" aria-pressed="${k===sl.place}">${v}</button>`).join('');
+  $('placeName').textContent = PLACES[S.slot][sl.place] || '';
+  // artwork
+  $('art').classList.toggle('on', !!sl.img);
+  if (sl.img) { $('artImg').src = sl.img; $('artName').textContent = sl.name.length > 22 ? sl.name.slice(0,20)+'…' : sl.name; $('artMeta').textContent = `${sl.iw} × ${sl.ih} px · ${sl.alpha || sl.knock ? 'transparent' : 'solid background'}`; }
+  $('knock').checked = sl.knock; $('knock').disabled = !sl.img;
+  // colour
+  $('colName').textContent = colourName(S.color); $('chip').style.background = S.color;
+  if (document.activeElement !== $('hex')) $('hex').value = S.color.toUpperCase();
+  $('fabrics').innerHTML = FABRICS.map(([n,h]) => `<button data-c="${h}" title="${n}" aria-label="${n}" aria-pressed="${h===S.color}" style="background:${h}"></button>`).join('');
+  $('trimOn').checked = S.trim;
+  // quality
+  $('qual').innerHTML = checks().map(([c,t]) => `<div class="q ${c}"><i></i><span>${esc(t)}</span></div>`).join('');
+  // price + legend
+  price();
+  const legend = S.product === 'tee'
+    ? [['Garment', `T‑shirt ${S.size} · ${colourName(S.color)}`], ['Front', S.slots.front.img ? `${S.slots.front.paper} · ${f1(printed('front')[0])}×${f1(printed('front')[1])} cm` : 'none'], ['Back', S.slots.back.img ? `${S.slots.back.paper} · ${f1(printed('back')[0])}×${f1(printed('back')[1])} cm` : 'none']]
+    : [['Garment', `Trucker cap ${S.capSize} · ${colourName(S.color)}`], ['Front', S.slots.capFront.img ? `${f1(printed('capFront')[0])}×${f1(printed('capFront')[1])} cm` : 'none']];
+  $('legend').innerHTML = legend.map(([a,b]) => `<span class="tag">${a}: <b>${esc(b)}</b></span>`).join('');
+  drawWheel();
+  render(); updateScaleBar();
+}
+
+function price(){
+  const P = PRICES, c = P.currency, rows = [];
+  const base = P.base[S.product]; rows.push([S.product === 'tee' ? 'T‑shirt' : 'Cap', base]);
+  const sz = P.size[S.product === 'tee' ? S.size : S.capSize] || 0; if (sz) rows.push([`Size ${S.product==='tee'?S.size:S.capSize}`, sz]);
+  for (const k of slotKeys()) { const sl = S.slots[k]; if (sl.img) rows.push([`${k.includes('ack') ? 'Back' : 'Front'} print ${sl.paper}`, P.print[sl.paper]]); }
+  const unit = rows.reduce((a,[,v]) => a+v, 0), total = unit * S.qty;
+  $('priceRows').innerHTML = rows.map(([a,v]) => `<div class="r"><span>${esc(a)}</span><span>${c} ${v}</span></div>`).join('') + (S.qty > 1 ? `<div class="r"><span>× ${S.qty} pieces</span><span>${c} ${unit} each</span></div>` : '');
+  $('total').textContent = `${c} ${total.toLocaleString()}`;
+  $('qty').value = S.qty;
+  return { rows, unit, total };
+}
+
+/* ---------------- colour wheel ---------------- */
+const wheel = $('wheel'), wc = wheel.getContext('2d'); const WS = wheel.width, RO = WS/2 - 4, RI = RO - 34, SQ = RI * 1.2;
+let ring = null;
+function drawWheel(){
+  const [h,s,v] = rgbToHsv(...hexToRgb(S.color));
+  if (!ring) { ring = document.createElement('canvas'); ring.width = ring.height = WS; const g = ring.getContext('2d');
+    for (let a = 0; a < 360; a += .5) { g.beginPath(); g.strokeStyle = `hsl(${a},100%,50%)`; g.lineWidth = RO - RI; g.arc(WS/2, WS/2, (RO+RI)/2, (a-90)*Math.PI/180, (a-89)*Math.PI/180); g.stroke(); } }
+  wc.clearRect(0,0,WS,WS); wc.drawImage(ring, 0, 0);
+  const x0 = WS/2 - SQ/2, y0 = WS/2 - SQ/2;
+  wc.fillStyle = `hsl(${h},100%,50%)`; wc.fillRect(x0, y0, SQ, SQ);
+  let gr = wc.createLinearGradient(x0,0,x0+SQ,0); gr.addColorStop(0,'#fff'); gr.addColorStop(1,'rgba(255,255,255,0)'); wc.fillStyle = gr; wc.fillRect(x0,y0,SQ,SQ);
+  gr = wc.createLinearGradient(0,y0,0,y0+SQ); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'#000'); wc.fillStyle = gr; wc.fillRect(x0,y0,SQ,SQ);
+  const knob = (x,y) => { wc.beginPath(); wc.arc(x,y,11,0,Math.PI*2); wc.lineWidth = 5; wc.strokeStyle = '#fff'; wc.stroke(); wc.lineWidth = 2; wc.strokeStyle = '#000'; wc.stroke(); };
+  const a = (h-90)*Math.PI/180; knob(WS/2 + Math.cos(a)*(RO+RI)/2, WS/2 + Math.sin(a)*(RO+RI)/2);
+  knob(x0 + s*SQ, y0 + (1-v)*SQ);
+}
+let wheelMode = null;
+function wheelPick(e){
+  const r = wheel.getBoundingClientRect(), x = (e.clientX - r.left) * WS / r.width, y = (e.clientY - r.top) * WS / r.height;
+  const dx = x - WS/2, dy = y - WS/2, d = Math.hypot(dx, dy); let [h,s,v] = rgbToHsv(...hexToRgb(S.color));
+  if (!wheelMode) wheelMode = d > RI - 4 ? 'ring' : 'sq';
+  if (wheelMode === 'ring') h = (Math.atan2(dy, dx)*180/Math.PI + 90 + 360) % 360;
+  else { s = clamp((x - (WS/2 - SQ/2))/SQ, 0, 1); v = clamp(1 - (y - (WS/2 - SQ/2))/SQ, 0, 1); }
+  if (s === 0 && wheelMode === 'ring') s = .7, v = Math.max(v, .6);
+  setColour(hsvToHex(h,s,v), true);
+}
+wheel.addEventListener('pointerdown', e => { wheelMode = null; wheel.setPointerCapture(e.pointerId); wheelPick(e); });
+wheel.addEventListener('pointermove', e => { if (wheel.hasPointerCapture(e.pointerId)) wheelPick(e); });
+wheel.addEventListener('pointerup', () => { wheelMode = null; });
+let raf = 0;
+function setColour(h, fast){ S.color = h; if (fast) { cancelAnimationFrame(raf); raf = requestAnimationFrame(ui); } else ui(); }
+$('hex').addEventListener('input', e => { let v = e.target.value.trim(); if (!v.startsWith('#')) v = '#' + v; if (/^#[0-9a-f]{6}$/i.test(v)) setColour(v.toLowerCase()); });
+$('fabrics').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) setColour(b.dataset.c); });
+$('trimOn').addEventListener('change', e => { S.trim = e.target.checked; ui(); });
+
+/* ---------------- artwork upload ---------------- */
+function loadFile(file){
+  if (!file || !/^image\//.test(file.type)) { toast('Use a PNG, JPG, WebP or SVG'); return; }
+  const rd = new FileReader();
+  rd.onload = ev => {
+    const raw = ev.target.result, im = new Image();
+    im.onload = () => {
+      const sl = cur(); let iw = im.naturalWidth || 1000, ih = im.naturalHeight || 1000;
+      if (file.type === 'image/svg+xml') { const r = iw/ih; iw = 4000; ih = Math.round(4000/r); }
+      Object.assign(sl, { raw, img:raw, name:file.name, iw, ih, type:file.type, knock:false, dx:0, dy:0, alpha: file.type === 'image/svg+xml' || hasAlpha(im) });
+      ui(); toast('Artwork placed at true size');
+    };
+    im.src = raw;
+  };
+  rd.readAsDataURL(file);
+}
+function hasAlpha(im){
+  if (!/png|webp/i.test(cur().type || 'png')) {}
+  const c = document.createElement('canvas'), w = c.width = Math.min(200, im.naturalWidth), h = c.height = Math.min(200, im.naturalHeight);
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0,0,w,h).data;
+  for (let i = 3; i < d.length; i += 16) if (d[i] < 250) return true; return false;
+}
+function knockOut(sl){
+  const im = new Image();
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im,0,0);
+    const D = g.getImageData(0,0,c.width,c.height), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i],d[i+1],d[i+2]); if (m > 225) d[i+3] = Math.round(d[i+3] * clamp((250 - m)/25, 0, 1)); }
+    g.putImageData(D,0,0); sl.img = c.toDataURL('image/png'); ui(); };
+  im.src = sl.raw;
+}
+$('file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+$('knock').addEventListener('change', e => { const sl = cur(); sl.knock = e.target.checked; if (sl.knock) knockOut(sl); else { sl.img = sl.raw; ui(); } });
+$('removeArt').addEventListener('click', () => { Object.assign(cur(), { img:null, raw:null, name:'', iw:0, ih:0, dx:0, dy:0, knock:false }); ui(); });
+const stage = $('stage');
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('dragover'); });
+stage.addEventListener('dragleave', e => { if (!stage.contains(e.relatedTarget)) stage.classList.remove('dragover'); });
+stage.addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+
+/* ---------------- controls ---------------- */
+$('ptabs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === S.product) return;
+  S.product = b.dataset.p; S.slot = slotFor(S.view); ui(); });
+$('sizes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; if (S.product === 'tee') S.size = b.dataset.s; else S.capSize = b.dataset.s; ui(); });
+$('views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.view = b.dataset.v; S.slot = slotFor(S.view); ui(); });
+$('measBtn').addEventListener('click', () => { S.measure = !S.measure; ui(); });
+$('slotTabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.slot = b.dataset.k; S.view = /ack/.test(S.slot) ? 'back' : 'front'; ui(); });
+$('papers').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; cur().paper = b.dataset.p; ui(); });
+$('orient').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; cur().orient = b.dataset.o; ui(); });
+$('places').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (!b) return; Object.assign(cur(), { place:b.dataset.pl, dx:0, dy:0 }); ui(); });
+document.querySelector('.nud').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; const sl = cur(), st = .5;
+  ({ up:() => sl.dy -= st, down:() => sl.dy += st, left:() => sl.dx -= st, right:() => sl.dx += st })[b.dataset.n](); ui(); });
+$('recenter').addEventListener('click', () => { Object.assign(cur(), { dx:0, dy:0 }); ui(); });
+$('qm').addEventListener('click', () => { S.qty = Math.max(1, S.qty - 1); price(); });
+$('qp').addEventListener('click', () => { S.qty++; price(); });
+$('qty').addEventListener('input', e => { S.qty = Math.max(1, parseInt(e.target.value) || 1); price(); });
+$('resetBtn').addEventListener('click', () => { const p = S.product; S = fresh(); S.product = p; S.slot = slotFor('front');
+  S.slots.front.place = 'full'; S.slots.back.place = 'full'; S.slots.capFront.place = 'front'; ui(); toast('Design reset'); });
+
+/* drag the print on the garment (cm-accurate) */
+let drag = null;
+const svgPt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+svg.addEventListener('pointerdown', e => { const g = e.target.closest('.print'); if (!g || S.view === 'side') return; const k = g.dataset.k; S.slot = k; const p = svgPt(e), sl = S.slots[k];
+  drag = { k, x:p.x, y:p.y, dx:sl.dx, dy:sl.dy }; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+svg.addEventListener('pointermove', e => { if (!drag) return; const p = svgPt(e), sl = S.slots[drag.k];
+  const pp = (S.product === 'tee' ? META.tee : META.cap).ppcm;
+  sl.dx = Math.round((drag.dx + (p.x - drag.x)/pp)*10)/10; sl.dy = Math.round((drag.dy + (p.y - drag.y)/pp)*10)/10;
+  if (Math.abs(sl.dx) < .6 && sl.place !== 'left') sl.dx = 0;          // snap to centre line
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(ui); });
+svg.addEventListener('pointerup', () => { drag = null; });
+document.addEventListener('keydown', e => { if (e.target.closest('input')) return; const sl = cur(), st = e.shiftKey ? 2 : .5;
+  const m = { ArrowUp:[0,-st], ArrowDown:[0,st], ArrowLeft:[-st,0], ArrowRight:[st,0] }[e.key]; if (!m || !sl.img) return; e.preventDefault(); sl.dx += m[0]; sl.dy += m[1]; ui(); });
+
+/* ---------------- spec sheet & mockup ---------------- */
+function spec(){
+  const brand = ($('brandName').value || 'ATELIER').toUpperCase(), lines = [`${brand} — PRINT SPEC`, ''];
+  if (S.product === 'tee') { const m = SIZE_CHART[S.size];
+    lines.push(`Garment: T-shirt, size ${S.size} (chest ${m.chest} cm flat, length ${m.length} cm)`); }
+  else lines.push(`Garment: 5-panel trucker cap (foam front, mesh back), ${CAP_SIZES[S.capSize].label}`);
+  lines.push(`Colour: ${colourName(S.color)} ${S.color.toUpperCase()}${S.trim ? ' with contrast trim' : ''}`);
+  for (const k of slotKeys()) { const sl = S.slots[k]; const nm = { front:'Front', back:'Back', capFront:'Cap front' }[k];
+    if (!sl.img) { lines.push(`${nm}: none`); continue; }
+    const [pw,ph] = printed(k), [cx,cy] = centre(k), neck = neckOf(k);
+    const dpi = Math.round(Math.min(sl.iw/(pw/2.54), sl.ih/(ph/2.54)));
+    lines.push(`${nm}: ${PLACES[k][sl.place]}, ${S.product==='tee' ? sl.paper + ' ' + sl.orient + ' box, ' : ''}printed ${f1(pw)} × ${f1(ph)} cm`);
+    lines.push(S.product === 'tee' ? `   top edge ${f1(cy - ph/2 - neck)} cm below the ${k==='back'?'back':'front'} collar, ${Math.abs(cx) < .05 ? 'centred' : f1(Math.abs(cx)) + ' cm ' + (cx > 0 ? "toward wearer's left" : "toward wearer's right")}`
+                                   : `   bottom edge ${f1(-(cy + ph/2) - 1)} cm above the brim seam, centred`);
+    lines.push(`   artwork: ${sl.name} — ${sl.iw} × ${sl.ih} px (${dpi} DPI)${sl.knock ? ', white background removed' : ''}`);
+  }
+  if (lum(S.color) < .45) lines.push('Dark garment: white underbase required.');
+  const p = price(); lines.push('', `Quantity: ${S.qty} · Unit ${PRICES.currency} ${p.unit} · Total ${PRICES.currency} ${p.total.toLocaleString()}`);
+  return lines.join('\n');
+}
+$('specBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(spec()); toast('Print spec copied'); } catch(e) { openModal(); } });
+async function mockup(){
+  await render();
+  const W = cv.width, H = cv.height, c = document.createElement('canvas'); c.width = W; c.height = H + 80; const g = c.getContext('2d');
+  g.drawImage(cv, 0, 0);
+  if (S.measure) { const clone = svg.cloneNode(true); clone.setAttribute('width', W); clone.setAttribute('height', H); clone.querySelectorAll('.print rect, .print text').forEach(r => r.remove());
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type:'image/svg+xml;charset=utf-8' }));
+    try { const im = await loadImage(url); g.drawImage(im, 0, 0, W, H); } catch(e) {} URL.revokeObjectURL(url); }
+  g.fillStyle = '#111'; g.fillRect(0, H, W, 80); g.fillStyle = '#d7ff3e'; g.font = '900 30px Archivo, sans-serif'; g.fillText(($('brandName').value || 'ATELIER').toUpperCase(), 28, H + 50);
+  g.fillStyle = '#fff'; g.font = '600 19px Archivo, sans-serif'; g.textAlign = 'right';
+  g.fillText(S.product === 'tee' ? `T-shirt ${S.size} · ${colourName(S.color)} · ${S.view}` : `Trucker cap · ${colourName(S.color)} · ${S.view}`, W - 28, H + 48);
+  return c.toDataURL('image/jpeg', .92);
+}
+function openModal(img){ $('mockSpec').textContent = spec(); if (img) $('mockImg').src = img; $('mockImg').style.display = img ? '' : 'none'; $('modal').classList.add('on'); }
+$('mockBtn').addEventListener('click', async () => { try { const img = await mockup(); openModal(img);
+  try { const a = document.createElement('a'); a.href = img; a.download = `${($('brandName').value||'atelier').toLowerCase()}-${S.product}-${S.view}.png`; a.click(); } catch(e) {} }
+  catch(e) { openModal(); toast('Could not render the image here — the spec is below'); } });
+$('closeModal').addEventListener('click', () => $('modal').classList.remove('on'));
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').classList.remove('on'); });
+
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2000); }
+
+/* ---------------- boot ---------------- */
+// demo artwork so the stage opens mid-use: a simple vector logo at 300 DPI equivalent
+(() => { const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle"><text x="200" y="150" font-size="88" fill="#d7ff3e" stroke="#111" stroke-width="6" paint-order="stroke">ATELIER</text><text x="200" y="215" font-size="38" fill="#fff" stroke="#111" stroke-width="4" paint-order="stroke">CUSTOM STUDIO</text></g><circle cx="200" cy="40" r="26" fill="none" stroke="#d7ff3e" stroke-width="8"/></svg>`;
+  const raw = 'data:image/svg+xml;base64,' + btoa(s); Object.assign(S.slots.front, { raw, img:raw, name:'sample-logo.svg', iw:3508, ih:2631, alpha:true, type:'image/svg+xml' }); })();
+ui();
+document.fonts && document.fonts.ready.then(ui);
+}
+</script>
+</body>
+</html>
