@@ -2,212 +2,313 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATELIER — Custom print studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUBIX Merch Designer — custom print studio</title>
+<meta name="description" content="Design a custom T-shirt or cap: upload your logo, pick size and colour, see the print at true scale, check print quality and get a price and printer spec sheet.">
+<meta name="theme-color" content="#EEEDE8">
 <meta name="claude:search" content="A custom clothing print designer: upload a logo, choose a T-shirt or cap, garment size S to XXL and print size A5, A4, A3 or A2, and see the print at true centimetre scale on a mannequin or flat-lay, with a colour wheel for the garment. It checks print resolution in DPI, warns when a print is too big for the shirt, measures placement from the collar and builds a printer spec sheet and price. Similar to a print-on-demand product customiser or mockup generator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('rubix-md-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <style>
+/* ===================== ATELIER design system (Stitch) ===================== */
 :root{color-scheme:light dark;
   --bg:light-dark(#eeede8,#0a0a0c);--panel:light-dark(#ffffff,#131317);--panel2:light-dark(#f4f3ef,#1b1b21);
   --line:light-dark(#dddbd3,#272730);--ink:light-dark(#141416,#f2f2f5);--mute:light-dark(#6b6a64,#8c8c99);
-  --acc:#d7ff3e;--acc-ink:#12140a;--warn:#ffb020;--bad:#ff5a4f;--good:#3ddc84;--stage:light-dark(#e2e0da,#121216)}
+  --acc:#d7ff3e;--acc-ink:#12140a;--acc-text:light-dark(#4a5a00,#d7ff3e);
+  --warn:#ffb020;--bad:#ff5a4f;--good:#3ddc84;--stage:light-dark(#e2e0da,#121216);
+  --r-mark:10px;--r-control:12px;--r-card:18px;--r-stage:22px;--r-pill:999px;
+  --t-state:100ms ease-out;--t-switch:150ms cubic-bezier(.2,0,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:var(--acc);color:var(--acc-ink)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,canvas:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 h1,h2,h3{margin:0;font-stretch:118%;line-height:1.05}
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Top bar ---------- */
+.top{position:sticky;top:0;z-index:30;height:64px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1720px;height:100%;margin:0 auto;padding:0 14px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:34px;border-radius:var(--r-mark);background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-weight:900;font-stretch:125%;font-size:20px;line-height:1;flex:none;border:1px solid rgba(20,20,22,.1);user-select:none}
+#brandName{background:none;border:1px solid transparent;font-weight:900;font-stretch:122%;font-size:20px;letter-spacing:.08em;text-transform:uppercase;width:120px;min-width:84px;max-width:min(320px,36vw);padding:5px 10px;border-radius:var(--r-control);transition:background var(--t-state)}
+#brandName:hover{background:var(--panel2)}
+#brandName:focus{background:var(--panel);border-color:var(--line);outline:none}
+.brand-sub{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ptabs{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px;gap:4px}
+.ptabs button{border:0;background:none;padding:0 16px;height:34px;border-radius:var(--r-pill);font-weight:600;font-size:13px;letter-spacing:.01em;color:var(--mute);transition:background var(--t-switch),color var(--t-switch)}
+.ptabs button:hover{color:var(--ink)}
+.ptabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.iconbtn{width:42px;height:42px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;transition:background var(--t-state)}
+.iconbtn:hover{background:var(--panel2)}
+
+/* ---------- Studio grid ---------- */
+.app{max-width:1720px;margin:0 auto;display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;padding:14px;align-items:start}
+@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 330px}.left{grid-column:1/-1;order:3;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.app{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.left{grid-template-columns:minmax(0,1fr)}.stagecol{order:1}.right{order:2}.left{order:3}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:12px}
+.col{display:flex;flex-direction:column;gap:14px}
+.k{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.k b{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:none;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.sect{display:flex;flex-direction:column;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+.help{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mute);margin:0;line-height:1.4}
+
+/* segmented buttons (sizes, orientation, slot tabs) */
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px}
+.seg button{height:44px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:13px;transition:background var(--t-state),border-color var(--t-state)}
+.seg button:hover:not(:disabled){background:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:rgba(20,20,22,.2);font-weight:800}
+.seg button:disabled{opacity:.4}
+.meas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.meas div{background:var(--panel2);border-radius:var(--r-mark);padding:10px;display:flex;flex-direction:column;gap:2px}
+.meas b{font-size:16px;font-weight:800;font-stretch:118%;font-variant-numeric:tabular-nums;line-height:1.2}
+.meas span{font-size:12px;font-weight:600;color:var(--mute)}
+
+/* colour */
+.wheel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#wheel{width:156px;height:156px;touch-action:none;cursor:crosshair;border-radius:50%}
+.hexrow{display:flex;flex-direction:column;gap:10px}
+.chip{width:54px;height:54px;border-radius:var(--r-control);border:1px solid var(--line)}
+.hexrow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+#hex{width:100%;height:40px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-weight:700;text-transform:uppercase;font-size:14px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#hex:hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+#hex:focus{background:var(--panel)}
+.fab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;justify-items:center}
+.fab button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);padding:0;transition:transform var(--t-state)}
+.fab button:hover{transform:scale(1.05)}
+.fab button[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
+.chk{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.chk input:disabled+span{opacity:.4}
+.trimrow{padding-top:10px;border-top:1px solid var(--line)}
+
+/* ---------- Stage ---------- */
+.stagecol{display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;background:#f1f1f1;border:1px solid var(--line);border-radius:var(--r-stage);overflow:hidden;user-select:none}
+.canvwrap{position:relative;height:min(78vh,820px);min-height:520px}
+#cv{display:block;width:100%;height:100%;object-fit:contain}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#loading{position:absolute;inset:0;display:none;place-items:center;background:rgba(238,237,232,.78);backdrop-filter:blur(4px)}
+#loading span{display:flex;align-items:center;gap:10px;background:#fff;color:#141416;padding:10px 16px;border-radius:var(--r-pill);border:1px solid #dddbd3;font-size:13px;font-weight:600}
+#loading span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);border:1px solid rgba(20,20,22,.3)}
+.bar{position:absolute;left:16px;right:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:2}
+.bar>*{pointer-events:auto}
+.pill{display:flex;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid #dddbd3;border-radius:var(--r-pill);padding:4px;gap:4px;color:#141416}
+.pill button{border:0;background:none;height:32px;padding:0 14px;border-radius:var(--r-pill);font-weight:600;font-size:12px;letter-spacing:.02em;color:#6b6a64;display:inline-flex;align-items:center;gap:6px;transition:background var(--t-switch),color var(--t-switch)}
+.pill button:hover{color:#141416}
+.pill button[aria-pressed=true]{background:#141416;color:#eeede8}
+.pill button .ico{width:15px;height:15px}
+.spacer{flex:1}
+.scale{position:absolute;right:16px;bottom:16px;font-size:12px;font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#141416;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+.scale i{display:block;height:6px;border:1px solid #141416;border-top:0}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:rgba(215,255,62,.22);border:3px dashed var(--acc);border-radius:var(--r-stage);z-index:3;pointer-events:none}
+.drop span{font-weight:900;font-size:22px;font-stretch:120%;color:#141416;background:rgba(255,255,255,.9);padding:10px 20px;border-radius:var(--r-pill);border:1px solid #dddbd3}
+.stage.dragover .drop{display:grid}
+.legend{display:flex;gap:8px;flex-wrap:wrap;padding:0 4px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px}
+.tag b{font-weight:700}
+.tag.none{color:var(--mute)}
+
+/* ---------- Right rail ---------- */
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.slots button{height:44px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:12px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:6px;transition:background var(--t-state)}
+.slots button:hover{background:var(--bg)}
+.slots button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slots .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+.up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:58px;border-radius:14px;border:1.5px dashed var(--mute);background:var(--panel2);cursor:pointer;transition:background var(--t-state),border-color var(--t-state)}
+.up:hover{background:var(--bg);border-color:var(--ink)}
+.up b{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.up b .ico{width:16px;height:16px}
+.up span{font-size:12px;font-weight:600;color:var(--mute)}
+.art{display:none;gap:12px;align-items:center;padding:8px;border-radius:var(--r-control);background:var(--panel2);border:1px solid var(--line)}
+.art.on{display:flex}
+.art .thumb{width:64px;height:64px;border-radius:var(--r-mark);border:1px solid var(--line);background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/12px 12px;display:grid;place-items:center;overflow:hidden;flex:none}
+.art img{max-width:100%;max-height:100%}
+.art b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art small{display:block;color:var(--mute);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.art button{margin-left:auto;height:34px;border-radius:var(--r-mark);border:1px solid var(--line);background:var(--panel);padding:0 12px;font-weight:600;font-size:12px;flex:none}
+.art button:hover{border-color:var(--bad);color:var(--bad)}
+.papers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end}
+.papers.cap{grid-template-columns:repeat(3,minmax(0,1fr))}
+.papers button{border:1px solid var(--line);background:var(--panel2);border-radius:var(--r-control);padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:800;font-size:12px;transition:background var(--t-state)}
+.papers button:hover{background:var(--bg)}
+.papers button i{display:block;border:1.5px solid currentColor;border-radius:2px;opacity:.6}
+.papers button small{font-size:10px;color:var(--mute);font-weight:700;letter-spacing:.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.papers button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:rgba(20,20,22,.2)}
+.papers button[aria-pressed=true] small{color:#3d4512}
+.orient{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--panel2);border:1px solid var(--line)}
+.orient button{height:34px;border:0;border-radius:var(--r-pill);background:none;font-weight:600;font-size:12px;color:var(--mute);transition:background var(--t-switch)}
+.orient button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.places{display:flex;flex-wrap:wrap;gap:6px}
+.places button{padding:0 14px;height:34px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:12px;transition:background var(--t-state)}
+.places button:hover{background:var(--bg)}
+.places button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:rgba(20,20,22,.2);font-weight:800}
+.row2{display:flex;gap:12px;align-items:center}
+.nud{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px);gap:4px;flex:none}
+.nud button{border:1px solid var(--line);background:var(--panel2);border-radius:var(--r-mark);display:grid;place-items:center;transition:background var(--t-state)}
+.nud button:hover{background:var(--bg)}
+.nudtxt{font-size:12px;font-weight:600;color:var(--mute);line-height:1.4}
+#recenter{border:0;background:none;padding:4px 0;text-decoration:underline;text-underline-offset:3px;font-weight:700;font-size:12px;color:var(--ink)}
+.qual{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+.q{display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:600;line-height:1.35;background:var(--panel2);border-radius:var(--r-mark);padding:8px 10px}
+.q i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:3px}
+.q.good i{background:var(--good)}.q.warn i{background:var(--warn)}.q.bad i{background:var(--bad)}
+
+/* summary */
+.price .k{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.price .r{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--mute);padding:3px 0;font-variant-numeric:tabular-nums}
+.price .r span:last-child{color:var(--ink)}
+.price .t{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:4px;padding-top:12px;font-weight:900;font-stretch:118%}
+.price .t span:first-child{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.price .t span:last-child{font-size:28px;line-height:1;color:var(--acc-text);font-variant-numeric:tabular-nums}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:var(--r-mark);border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:16px;line-height:1}
+.qty input{width:52px;height:34px;text-align:center;border-radius:var(--r-mark);border:1px solid var(--line);background:var(--panel2);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.btn{height:46px;border-radius:var(--r-control);border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background var(--t-state),border-color var(--t-state)}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);grid-column:1/-1}
+.btn.pri:hover{filter:brightness(.96)}
+
+/* ---------- Modal & toast ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-start;justify-content:center;background:rgba(0,0,0,.6);padding:64px 16px 24px;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:16px;max-width:560px;width:100%;max-height:calc(100dvh - 88px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modal h2{font-size:28px;font-weight:900;font-stretch:120%;letter-spacing:-.02em}
+.modal img{width:100%;max-height:62vh;object-fit:contain;border-radius:var(--r-control);background:#111;border:1px solid var(--line)}
+.modal p{font-size:13px;font-weight:600;color:var(--mute);margin:0;line-height:1.4}
+.modal pre{white-space:pre-wrap;font:600 13px/1.6 Archivo,ui-monospace,monospace;font-variant-numeric:tabular-nums;background:var(--panel2);border:1px solid var(--line);padding:12px;border-radius:var(--r-mark);margin:0;overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140px);display:flex;align-items:center;gap:8px;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:13px;padding:12px 18px;border-radius:var(--r-pill);z-index:90;transition:transform .2s cubic-bezier(.2,0,0,1);max-width:calc(100% - 32px)}
+.toast .ico{width:16px;height:16px;stroke-width:2.6}
+.toast.on{transform:translate(-50%,0)}
+
+/* ---------- Small screens ---------- */
+@media(max-width:780px){
+  .canvwrap{height:auto;aspect-ratio:4/5;min-height:0}
+  .stage{border-radius:var(--r-card)}
+  .bar{left:10px;right:10px;top:10px}
+  .pill button{padding:0 11px}
+  .scale{right:12px;bottom:12px}
+}
+@media(max-width:520px){
+  .top-in{gap:8px;padding:0 10px}
+  .brand-sub{display:none}
+  #brandName{font-size:17px;padding:5px 6px;max-width:34vw}
+  .ptabs button{padding:0 11px}
+  .wheel{grid-template-columns:132px minmax(0,1fr)}
+  #wheel{width:132px;height:132px}
+}
+@media(max-width:380px){.measbtn-lbl{display:none}}
 </style>
 </head>
 <body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <div class="mark" id="mark" aria-hidden="true">R</div>
+    <label class="sr" for="brandName">Studio brand name</label>
+    <input id="brandName" value="RUBIX" maxlength="22" spellcheck="false" aria-label="Studio brand name" title="Your brand name — shown on mockups and the print spec">
+    <span class="brand-sub">Merch designer</span>
+  </div>
+  <div class="top-r">
+    <div class="ptabs" id="ptabs" role="group" aria-label="Garment type"><button data-p="tee" aria-pressed="true">T‑shirt</button><button data-p="cap" aria-pressed="false">Cap</button></div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch light or dark theme"></button>
+  </div>
+</div></header>
 
-<style>
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 18px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px}
-.mark{width:34px;height:34px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:var(--acc-ink);font-weight:900;font-stretch:125%}
-#brandName{background:none;border:0;font-weight:900;font-stretch:125%;font-size:20px;letter-spacing:.06em;width:clamp(110px,24vw,220px);padding:6px 8px;border-radius:8px}
-#brandName:hover{background:var(--panel2)}
-.ptabs{margin-left:auto;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
-.ptabs button{border:0;background:none;padding:0 18px;height:38px;border-radius:999px;font-weight:800;font-size:14px;color:var(--mute)}
-.ptabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-</style>
-<header class="top">
-  <div class="brand"><div class="mark">A</div><input id="brandName" value="ATELIER" maxlength="22" spellcheck="false" aria-label="Brand name"></div>
-  <div class="ptabs" id="ptabs"><button data-p="tee" aria-pressed="true">T‑shirt</button><button data-p="cap" aria-pressed="false">Cap</button></div>
-</header>
-
-<style>
-.app{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;gap:14px;padding:14px;align-items:start}
-@media(max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 330px}.left{grid-column:1/-1;order:3}}
-@media(max-width:780px){.app{grid-template-columns:minmax(0,1fr)}.left,.right{grid-column:auto}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
-.col{display:flex;flex-direction:column;gap:14px}
-.k{font-size:12px;font-weight:800;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
-.k b{color:var(--ink)}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{flex:1 0 auto;min-width:48px;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
-.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.seg button:disabled{opacity:.35;cursor:not-allowed}
-.meas{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.meas div{background:var(--panel2);border-radius:10px;padding:8px;text-align:center}
-.meas b{display:block;font-size:18px;font-stretch:115%}
-.meas span{font-size:11px;color:var(--mute)}
-</style>
 <main class="app">
 <aside class="col left">
   <section class="card">
     <p class="k">Garment size <b id="sizeName">M</b></p>
     <div class="seg" id="sizes"></div>
     <div class="meas" id="meas"></div>
-    <p style="font-size:12px;color:var(--mute);margin:10px 0 0" id="measNote">Standard unisex tee chart (flat measurements). Edit SIZE_CHART to match your blanks.</p>
+    <p class="help" id="measNote">Standard unisex tee, flat measurements.</p>
   </section>
 
-<style>
-.wheel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
-#wheel{width:156px;height:156px;touch-action:none;cursor:crosshair;border-radius:50%}
-.hexrow{display:flex;flex-direction:column;gap:8px}
-.chip{width:100%;height:54px;border-radius:14px;border:1px solid var(--line)}
-#hex{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-weight:700;text-transform:uppercase;font-size:16px;letter-spacing:.02em}
-.fab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:12px}
-.fab button{aspect-ratio:1;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
-.fab button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
-.trimrow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:700}
-.trimrow input{width:20px;height:20px;accent-color:var(--acc)}
-</style>
   <section class="card">
     <p class="k">Garment colour <b id="colName">Black</b></p>
     <div class="wheel">
-      <canvas id="wheel" width="352" height="352" aria-label="Colour wheel: drag the outer ring for hue and the inner square for shade"></canvas>
-      <div class="hexrow"><div class="chip" id="chip"></div><label style="font-size:12px;color:var(--mute);font-weight:700">Hex<input id="hex" value="#16161A" maxlength="7"></label></div>
+      <canvas id="wheel" width="352" height="352" tabindex="0" aria-label="Colour wheel: drag the outer ring for hue and the inner square for shade"></canvas>
+      <div class="hexrow"><div class="chip" id="chip"></div><label>Hex<input id="hex" value="#16161A" maxlength="7" spellcheck="false"></label></div>
     </div>
-    <div class="fab" id="fabrics"></div>
-    <label class="trimrow"><input type="checkbox" id="trimOn"> Contrast collar &amp; cuffs</label>
+    <div class="fab" id="fabrics" role="group" aria-label="Fabric colours"></div>
+    <label class="chk trimrow"><input type="checkbox" id="trimOn"><span>Contrast collar &amp; cuffs</span></label>
   </section>
 </aside>
 
-<style>
-.stagecol{display:flex;flex-direction:column;gap:12px}
-.stage{position:relative;background:#f1f1f1;border:1px solid var(--line);border-radius:22px;overflow:hidden;min-height:560px}
-.canvwrap{position:relative;height:min(78vh,820px);min-height:520px}
-#cv{display:block;width:100%;height:100%;object-fit:contain}
-#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#loading{position:absolute;inset:0;display:none;place-items:center;font-weight:800;color:#555;background:rgba(241,241,241,.75)}
-.bar{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
-.bar>*{pointer-events:auto}
-.pill{display:flex;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px}
-.pill button{border:0;background:none;height:38px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px;color:var(--mute)}
-.pill button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.spacer{flex:1}
-.scale{position:absolute;right:14px;bottom:14px;font-size:12px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.scale i{display:block;height:6px;border:2px solid var(--mute);border-top:0}
-.drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);border:3px dashed var(--acc);border-radius:22px;font-weight:900;font-size:22px;font-stretch:120%}
-.stage.dragover .drop{display:grid}
-.legend{display:flex;gap:10px;flex-wrap:wrap}
-.tag{font-size:13px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.tag b{font-stretch:115%}
-</style>
 <section class="stagecol">
   <div class="stage" id="stage">
     <div class="canvwrap"><canvas id="cv" width="960" height="1200" aria-label="Photo-real garment preview at true scale"></canvas>
     <svg id="svg" viewBox="0 0 960 1200" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g id="scene"></g></svg>
-    <div id="loading">Loading studio render…</div></div>
+    <div id="loading"><span>Loading studio render…</span></div></div>
     <div class="bar">
-      <div class="pill" id="views"><button data-v="front" aria-pressed="true">Front</button><button data-v="back" aria-pressed="false">Back</button><button data-v="side" aria-pressed="false">Side</button></div>
+      <div class="pill" id="views" role="group" aria-label="Garment view"><button data-v="front" aria-pressed="true">Front</button><button data-v="back" aria-pressed="false">Back</button><button data-v="side" aria-pressed="false">Side</button></div>
+      <div class="pill" id="disp" role="group" aria-label="Display"><button data-d="flat" aria-pressed="true">Flat-lay</button><button data-d="body" aria-pressed="false">Mannequin</button></div>
       <span class="spacer"></span>
-      <div class="pill"><button id="measBtn" aria-pressed="true">Measurements</button></div>
+      <div class="pill"><button id="measBtn" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 15l6-6 12 12M3 15l6 6M6.5 11.5l2 2M9.5 8.5l2 2M12.5 5.5l2 2M15 3l6 6-12 12"/></svg><span class="measbtn-lbl">Measurements</span></button></div>
     </div>
     <div class="scale" id="scaleBar"><span>10 cm</span><i id="scaleI"></i></div>
-    <div class="drop">Drop artwork to place it</div>
+    <div class="drop"><span>Drop artwork to place it</span></div>
   </div>
   <div class="legend" id="legend"></div>
 </section>
 
-<style>
-.right .tabs{display:flex;gap:6px;margin-bottom:12px}
-.right .tabs button{flex:1;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
-.right .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.up{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--mute) 60%,transparent);font-weight:800;cursor:pointer;background:var(--panel2)}
-.up:hover{border-color:var(--acc)}
-.art{display:none;gap:10px;align-items:center;margin-top:10px}
-.art.on{display:flex}
-.art .thumb{width:64px;height:64px;border-radius:10px;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/12px 12px;display:grid;place-items:center;overflow:hidden;flex:none}
-.art img{max-width:100%;max-height:100%}
-.art small{display:block;color:var(--mute);font-size:12px}
-.art button{margin-left:auto;height:36px;border-radius:9px;border:1px solid var(--line);background:none;padding:0 10px;font-weight:700;font-size:12px}
-.papers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end;margin-top:4px}
-.papers button{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
-.papers button i{display:block;border:2px solid currentColor;border-radius:2px;opacity:.7}
-.papers button small{font-size:10.5px;color:var(--mute);font-weight:600;white-space:nowrap}
-.papers button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.papers button[aria-pressed=true] small{color:#3d4512}
-.row2{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.nud{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px);gap:4px}
-.nud button{border:1px solid var(--line);background:var(--panel2);border-radius:8px}
-.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-top:10px}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-.qual{margin-top:12px;display:flex;flex-direction:column;gap:6px}
-.q{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.35;background:var(--panel2);border-radius:10px;padding:9px 10px}
-.q i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
-.q.good i{background:var(--good)}.q.warn i{background:var(--warn)}.q.bad i{background:var(--bad)}
-.price .r{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);padding:3px 0}
-.price .t{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;font-weight:900;font-stretch:118%}
-.price .t span:last-child{font-size:28px;color:light-dark(#4a5a00,var(--acc))}
-.qty{display:flex;align-items:center;gap:6px}
-.qty button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
-.qty input{width:52px;height:36px;text-align:center;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-size:16px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.btn{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:800;font-size:14px}
-.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);grid-column:1/-1}
-.btn:hover{border-color:var(--mute)}
-</style>
 <aside class="col right">
   <section class="card">
-    <div class="tabs" id="slotTabs"></div>
-    <label class="up"><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>⬆ Upload artwork <span style="font-weight:600;color:var(--mute);font-size:13px">or drop it on the stage</span></label>
-    <div class="art" id="art"><div class="thumb"><img id="artImg" alt="Uploaded artwork"></div><div><b id="artName"></b><small id="artMeta"></small></div><button id="removeArt">Remove</button></div>
+    <div class="slots" id="slotTabs" role="group" aria-label="Print slot"></div>
+    <label class="up"><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><b><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Upload artwork</b><span>or drop it on the stage</span></label>
+    <div class="art" id="art"><div class="thumb"><img id="artImg" alt="Uploaded artwork"></div><div style="flex:1;min-width:0"><b id="artName"></b><small id="artMeta"></small></div><button id="removeArt" type="button">Remove</button></div>
 
-    <p class="k" style="margin-top:16px">Print size <b id="paperName"></b></p>
-    <div class="papers" id="papers"></div>
-    <div class="row2"><div class="seg" id="orient" style="flex:1"><button data-o="portrait" aria-pressed="true">Portrait</button><button data-o="landscape" aria-pressed="false">Landscape</button></div></div>
-
-    <p class="k" style="margin-top:16px">Placement <b id="placeName"></b></p>
-    <div class="seg" id="places"></div>
-    <div class="row2">
-      <div class="nud"><span></span><button data-n="up" aria-label="Move up 0.5 cm">▲</button><span></span><button data-n="left" aria-label="Move left 0.5 cm">◀</button><button data-n="down" aria-label="Move down 0.5 cm">▼</button><button data-n="right" aria-label="Move right 0.5 cm">▶</button></div>
-      <div style="font-size:13px;color:var(--mute);line-height:1.4">Drag the print on the garment, or nudge 0.5 cm.<br><button id="recenter" style="border:0;background:none;padding:6px 0;text-decoration:underline;font-weight:700;color:var(--ink)">Re-centre</button></div>
+    <div class="sect">
+      <p class="k">Print size <b id="paperName"></b></p>
+      <div class="papers" id="papers"></div>
+      <div><div class="orient" id="orient" role="group" aria-label="Print orientation"><button data-o="portrait" aria-pressed="true">Portrait</button><button data-o="landscape" aria-pressed="false">Landscape</button></div></div>
     </div>
-    <label class="chk"><input type="checkbox" id="knock"> Remove white background</label>
+
+    <div class="sect">
+      <p class="k">Placement <b id="placeName"></b></p>
+      <div class="places" id="places"></div>
+      <div class="row2">
+        <div class="nud" role="group" aria-label="Nudge placement"><span></span><button data-n="up" aria-label="Move up 0.5 cm"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><span></span><button data-n="left" aria-label="Move left 0.5 cm"><svg class="ico" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><button data-n="down" aria-label="Move down 0.5 cm"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button><button data-n="right" aria-label="Move right 0.5 cm"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div>
+        <div class="nudtxt">Drag the print on the garment, or nudge 0.5 cm.<br><button id="recenter" type="button">Re-centre</button></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="knock"><span>Remove white background</span></label>
+    </div>
     <div class="qual" id="qual"></div>
   </section>
 
   <section class="card price">
-    <p class="k">Price <span class="qty"><button id="qm" aria-label="Fewer">−</button><input id="qty" type="number" min="1" value="1" aria-label="Quantity"><button id="qp" aria-label="More">+</button></span></p>
+    <p class="k">Summary <span class="qty"><button id="qm" type="button" aria-label="Fewer">−</button><input id="qty" type="number" min="1" value="1" aria-label="Quantity"><button id="qp" type="button" aria-label="More">+</button></span></p>
     <div id="priceRows"></div>
     <div class="t"><span>Total</span><span id="total"></span></div>
-    <p style="font-size:12px;color:var(--mute);margin:8px 0 0">Sample prices — edit PRICES in the script.</p>
+    <p class="help">Sample prices — edit PRICES in the script.</p>
     <div class="acts">
-      <button class="btn pri" id="mockBtn">Save mockup image</button>
-      <button class="btn" id="specBtn">Copy print spec</button>
-      <button class="btn" id="resetBtn">Reset design</button>
+      <button class="btn pri" id="mockBtn" type="button">Save mockup image</button>
+      <button class="btn" id="specBtn" type="button">Copy print spec</button>
+      <button class="btn" id="resetBtn" type="button">Reset design</button>
     </div>
   </section>
 </aside>
 </main>
 
-<style>
-.modal{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(0,0,0,.6);padding:16px}
-.modal.on{display:grid}
-.modal .box{background:var(--panel);border-radius:18px;padding:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.modal img{width:100%;border-radius:12px;background:#111}
-.modal pre{white-space:pre-wrap;font-size:13px;background:var(--panel2);padding:10px;border-radius:10px;margin:0}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);background:var(--acc);color:var(--acc-ink);font-weight:800;padding:12px 18px;border-radius:999px;z-index:90;transition:transform .3s}
-.toast.on{transform:translate(-50%,0)}
-</style>
-<div class="modal" id="modal" role="dialog" aria-label="Mockup and spec"><div class="box"><h2 style="font-size:28px">Your mockup</h2><img id="mockImg" alt="Rendered mockup of the design"><p style="font-size:13px;color:var(--mute);margin:0">Right-click or long-press the image to save it. The print spec below goes to your printer.</p><pre id="mockSpec"></pre><button class="btn pri" id="closeModal">Done</button></div></div>
-<div class="toast" id="toast"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="box">
+  <header><h2 id="modalTitle">Your mockup</h2><button class="iconbtn" id="closeX" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></header>
+  <img id="mockImg" alt="Rendered mockup of the design">
+  <p>Right-click or long-press the image to save it. The print spec below goes to your printer.</p>
+  <pre id="mockSpec"></pre>
+  <button class="btn pri" id="closeModal" type="button">Done</button>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
@@ -240,7 +341,7 @@ const f1 = n => (Math.round(n*10)/10).toFixed(1).replace(/\.0$/, '');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const blankSlot = paper => ({ img:null, raw:null, name:'', iw:0, ih:0, alpha:false, type:'', knock:false, paper, orient:'portrait', place:null, dx:0, dy:0 });
-const fresh = () => ({ product:'tee', size:'M', capSize:'OS', color:'#16161a', trim:false, view:'front', disp:'body', measure:true, slot:'front', qty:1,
+const fresh = () => ({ product:'tee', size:'M', capSize:'OS', color:'#16161a', trim:false, view:'front', disp:'flat', measure:true, slot:'front', qty:1,
   slots:{ front:blankSlot('A4'), back:blankSlot('A3'), capFront:blankSlot('Standard') } });
 let S = fresh();
 S.slots.front.place = 'full'; S.slots.back.place = 'full'; S.slots.capFront.place = 'front';
@@ -262,7 +363,13 @@ const colourName = h => (FABRICS.find(f => f[1].toLowerCase() === h.toLowerCase(
    <tag>_mask.png  R = recolourable fabric, G = trim (collar / cuffs / brim / mesh)
    <tag>_uv.png    12-bit print coordinates packed in RGB: U = cm across the surface from centre front (or back),
                    V = cm down from the high-point shoulder (tee) / up from the brim seam (cap)              */
-const FRONT_DROP = 8.5, BACK_DROP = 2.0, HPS_Z = 150, CAP_BRIM_Z = 164.8;
+const HPS_Z = 150, CAP_BRIM_Z = 164.8;
+// Flat-lay photo of the tee (made from the Stitch studio photo). Uniform scale: ppcmM px per cm at size M (chest 51 cm).
+const FLAT = { w:960, h:1000, cx:479, hpsY:167.4, ppcmM:8.6793, frontDrop:10.95, backDrop:4.16 };
+const isFlat = () => S.product === 'tee' && S.disp === 'flat' && S.view !== 'side';
+const flatPpcm = () => FLAT.ppcmM * 51 / SIZE_CHART[S.size].chest;
+const dropFront = () => isFlat() || (S.product === 'tee' && S.disp === 'flat') ? FLAT.frontDrop : 8.5;
+const dropBack = () => isFlat() || (S.product === 'tee' && S.disp === 'flat') ? FLAT.backDrop : 2.0;
 const META = {
   tee: { w:960, h:1200, ppcm:1200/118, cz:121 },
   cap: { w:960, h:960, ppcm:960/40, cz:171 }
@@ -272,17 +379,33 @@ const LIN = new Float32Array(256).map((_, i) => { const c = i/255; return c <= .
 const SRGB = new Uint8ClampedArray(4097).map((_, i) => { const c = i/4096; return 255*(c <= .0031308 ? c*12.92 : 1.055*Math.pow(c, 1/2.4) - .055); });
 const toS = v => SRGB[v <= 0 ? 0 : v >= 1 ? 4096 : (v*4096) | 0];
 const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('missing ' + src)); im.src = src; });
+/* Garment images: looked for next to index.html first (images uploaded straight into the repo),
+   then in an assets/ folder. Whichever works first is remembered for the rest of the session. */
+const ASSET_DIRS = ['', 'assets/'];
+let assetDir = null;
+async function loadAsset(name){
+  const dirs = assetDir !== null ? [assetDir, ...ASSET_DIRS.filter(d => d !== assetDir)] : ASSET_DIRS;
+  let err;
+  for (const d of dirs) { try { const im = await loadImage(d + name); assetDir = d; return im; } catch (e) { err = e; } }
+  throw err;
+}
 function pixels(im){ const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height); }
-function assetTag(){ return S.product === 'tee' ? `tee_${S.size}_${S.view}` : `cap_${S.view}`; }
+function assetTag(){ if (isFlat()) return `flat_${S.view}@${S.size}`; return S.product === 'tee' ? `tee_${S.size}_${S.view}` : `cap_${S.view}`; }
 async function getView(tag){
   if (cache[tag]) return cache[tag];
-  const [b, m, u] = await Promise.all([loadImage(`assets/${tag}.jpg`), loadImage(`assets/${tag}_mask.png`), loadImage(`assets/${tag}_uv.png`)]);
-  const B = pixels(b), M = pixels(m), UVp = pixels(u), n = B.width*B.height;
+  const flat = tag.startsWith('flat_'), file = flat ? tag.split('@')[0] : tag;
+  const [b, m, u] = await Promise.all([loadAsset(`${file}.jpg`), loadAsset(`${file}_mask.png`), flat ? null : loadAsset(`${file}_uv.png`)]);
+  const B = pixels(b), M = pixels(m), UVp = u ? pixels(u) : null, n = B.width*B.height, W = B.width;
   const U = new Float32Array(n), V = new Float32Array(n), P = new Uint8Array(n), shade = new Float32Array(n);
+  const pp = flat ? flatPpcm() : 0;
   for (let i = 0, j = 0; i < n; i++, j += 4) {
-    const r = UVp.data[j], g = UVp.data[j+1], bl = UVp.data[j+2];
-    const u12 = (r << 4) | (g >> 4), v12 = ((g & 15) << 8) | bl;
-    if (u12) { P[i] = 1; U[i] = u12/4095*200 - 100; V[i] = v12/4095*200 - 50; }
+    if (flat) {                                   // flat-lay: print coordinates are planar
+      if (M.data[j] > 8 || M.data[j+1] > 8) { P[i] = 1; U[i] = ((i % W) - FLAT.cx)/pp; V[i] = (((i / W) | 0) - FLAT.hpsY)/pp; }
+    } else {
+      const r = UVp.data[j], g = UVp.data[j+1], bl = UVp.data[j+2];
+      const u12 = (r << 4) | (g >> 4), v12 = ((g & 15) << 8) | bl;
+      if (u12) { P[i] = 1; U[i] = u12/4095*200 - 100; V[i] = v12/4095*200 - 50; }
+    }
     shade[i] = LIN[(B.data[j]*.2126 + B.data[j+1]*.7152 + B.data[j+2]*.0722) | 0];
   }
   // normalise so the typical lit fabric (median of the garment) shows the exact chosen colour
@@ -318,16 +441,16 @@ function anchor(k){                         // print centre in surface cm: x acr
   if (k === 'capFront') return [0, -2.2 - ph/2];
   const m = SIZE_CHART[S.size];
   if (k === 'front') {
-    if (sl.place === 'left') return [9 + pw/2 - 4.5, FRONT_DROP + 6 + ph/2];
-    if (sl.place === 'center') return [0, Math.max(FRONT_DROP + 4 + ph/2, m.armhole + 3)];
-    return [0, FRONT_DROP + 7.5 + ph/2];            // full front: 7.5 cm (≈3 in) below the front collar
+    if (sl.place === 'left') return [9 + pw/2 - 4.5, dropFront() + 6 + ph/2];
+    if (sl.place === 'center') return [0, Math.max(dropFront() + 4 + ph/2, m.armhole + 3)];
+    return [0, dropFront() + 7.5 + ph/2];            // full front: 7.5 cm (≈3 in) below the front collar
   }
-  if (sl.place === 'yoke') return [0, BACK_DROP + 2.5 + ph/2];
-  if (sl.place === 'upper') return [0, BACK_DROP + 6 + ph/2];
-  return [0, BACK_DROP + 10 + ph/2];
+  if (sl.place === 'yoke') return [0, dropBack() + 2.5 + ph/2];
+  if (sl.place === 'upper') return [0, dropBack() + 6 + ph/2];
+  return [0, dropBack() + 10 + ph/2];
 }
 const centre = k => { const [x,y] = anchor(k), sl = S.slots[k]; return [x + sl.dx, y + sl.dy]; };
-const neckOf = k => k === 'back' ? BACK_DROP : k === 'front' ? FRONT_DROP : -1;
+const neckOf = k => k === 'back' ? dropBack() : k === 'front' ? dropFront() : -1;
 
 /* ---------------- artwork raster (sampled per pixel by the compositor) ---------------- */
 const artCache = new Map();
@@ -379,12 +502,13 @@ async function render(){
     }
     cx2.putImageData(out, 0, 0);
     overlay(v, k);
-  } catch (e) { $('loading').style.display = 'grid'; $('loading').textContent = 'Could not load the garment renders (assets folder missing).'; console.error(e); }
+  } catch (e) { $('loading').style.display = 'grid'; $('loading').firstElementChild.textContent = 'Could not load the garment images. Upload them next to index.html (or in an assets folder).'; console.error(e); }
   busy = false; if (again) { again = false; render(); }
 }
 
 /* ---------------- overlay: print handle + measurements, drawn in render pixels ---------------- */
 function toPx(x, y){                         // surface cm -> image px (valid near the centre front / back)
+  if (isFlat()) { const pp = flatPpcm(); return [FLAT.cx + x*pp, FLAT.hpsY + y*pp]; }
   const m = S.product === 'tee' ? META.tee : META.cap;
   const z = S.product === 'tee' ? HPS_Z - y : CAP_BRIM_Z + (-y - 1);
   return [m.w/2 + x*m.ppcm, m.h/2 - (z - m.cz)*m.ppcm];
@@ -398,6 +522,8 @@ function overlay(v, k){
   const [L, T] = toPx(cx - bw/2, cy - bh/2), [R, Bm] = toPx(cx + bw/2, cy + bh/2);
   const g = el('g', { class:'print', 'data-k':k, style:'cursor:grab' });
   el('rect', { x:L, y:T, width:R-L, height:Bm-T, fill:'rgba(0,0,0,0)', stroke: lum(S.color) > .5 ? '#000' : '#fff', 'stroke-opacity': sl.img ? .35 : .7, 'stroke-width':2, 'stroke-dasharray':'9 7' }, g);
+  if (sl.img) { const [fl, ft] = toPx(cx - pw/2, cy - ph/2), [fr, fb] = toPx(cx + pw/2, cy + ph/2);
+    el('rect', { x:fl, y:ft, width:fr-fl, height:fb-ft, fill:'rgba(215,255,62,.06)', stroke: lum(S.color) > .5 ? '#000' : '#fff', 'stroke-opacity':.3, 'stroke-width':1.5, rx:2 }, g); }
   if (!sl.img) { const t = el('text', { x:(L+R)/2, y:(T+Bm)/2, 'text-anchor':'middle', 'dominant-baseline':'middle', 'font-size':Math.max(16, (R-L)*.1), 'font-weight':800, fill: lum(S.color) > .5 ? '#000' : '#fff', 'fill-opacity':.6, 'font-family':'Archivo, sans-serif' }, g); t.textContent = `${sl.paper} print area`; }
   if (!S.measure) return;
   const [pl, pt] = toPx(cx - pw/2, cy - ph/2), [pr, pb] = toPx(cx + pw/2, cy + ph/2);
@@ -414,16 +540,20 @@ function dimPx(x1,y1,x2,y2,label,o,left){
   const g = el('g', { class:'dim', 'pointer-events':'none' }), fs = S.product === 'tee' ? 25 : 22, t = 9;
   el('line', { x1,y1,x2,y2, stroke:'#0b0b0d', 'stroke-width':5, 'stroke-opacity':.45 }, g);
   el('line', { x1,y1,x2,y2, stroke:'#d7ff3e', 'stroke-width':2 }, g);
-  for (const [x,y] of [[x1,y1],[x2,y2]]) el('line', o==='h' ? { x1:x, y1:y-t, x2:x, y2:y+t, stroke:'#d7ff3e', 'stroke-width':2 } : { x1:x-t, y1:y, x2:x+t, y2:y, stroke:'#d7ff3e', 'stroke-width':2 }, g);
+  for (const [x,y] of [[x1,y1],[x2,y2]]) {
+    const tk = o==='h' ? { x1:x, y1:y-t, x2:x, y2:y+t } : { x1:x-t, y1:y, x2:x+t, y2:y };
+    el('line', { ...tk, stroke:'#0b0b0d', 'stroke-width':5, 'stroke-opacity':.45 }, g);
+    el('line', { ...tk, stroke:'#d7ff3e', 'stroke-width':2 }, g);
+  }
   const tx = (x1+x2)/2 + (o==='v' ? (left ? -12 : 12) : 0), ty = (y1+y2)/2 - (o==='h' ? 10 : 0);
-  const txt = el('text', { x:tx, y:ty, 'font-size':fs, 'font-weight':800, 'font-family':'Archivo, sans-serif', fill:'#0b0b0d', 'text-anchor': o==='v' ? (left ? 'end' : 'start') : 'middle', 'dominant-baseline': o==='v' ? 'middle' : 'auto', stroke:'#d7ff3e', 'stroke-width':9, 'paint-order':'stroke', 'stroke-linejoin':'round' }, g);
+  const txt = el('text', { x:tx, y:ty, 'font-size':fs, 'font-weight':800, 'font-family':'Archivo, sans-serif', fill:'#12140a', style:'font-variant-numeric:tabular-nums', 'text-anchor': o==='v' ? (left ? 'end' : 'start') : 'middle', 'dominant-baseline': o==='v' ? 'middle' : 'auto', stroke:'#d7ff3e', 'stroke-width':6, 'paint-order':'stroke', 'stroke-linejoin':'round' }, g);
   txt.textContent = label;
 }
 
 /* ---------------- scale bar ---------------- */
 function updateScaleBar(){
   const r = cv.getBoundingClientRect(); if (!r.width) return;
-  const m = S.product === 'tee' ? META.tee : META.cap, s = Math.min(r.width/m.w, r.height/m.h)*m.ppcm;
+  const m = S.product === 'tee' ? META.tee : META.cap, s = isFlat() ? Math.min(r.width/FLAT.w, r.height/FLAT.h)*flatPpcm() : Math.min(r.width/m.w, r.height/m.h)*m.ppcm;
   const cm = S.product === 'tee' ? 10 : 5;
   $('scaleI').style.width = (cm*s) + 'px'; $('scaleBar').firstElementChild.textContent = `${cm} cm`;
 }
@@ -465,20 +595,23 @@ function ui(){
   $('sizeName').textContent = S.product === 'tee' ? S.size : CAP_SIZES[S.capSize].label;
   if (S.product === 'tee') { const m = SIZE_CHART[S.size];
     $('meas').innerHTML = [['Chest', m.chest], ['Length', m.length], ['Sleeve', m.sleeve]].map(([a,b]) => `<div><b>${b}</b><span>${a} cm</span></div>`).join('');
-    $('measNote').textContent = 'Standard unisex tee, flat measurements. Edit SIZE_CHART to match your blanks.';
+    $('measNote').textContent = 'Standard unisex tee, flat measurements in cm.';
   } else { const c = CAP_SIZES[S.capSize].circ;
     $('meas').innerHTML = [['Head', c], ['Crown', 12.8], ['Brim', 7.6]].map(([a,b]) => `<div><b>${b}</b><span>${a} cm</span></div>`).join('');
     $('measNote').textContent = '5-panel trucker cap: foam front, mesh back. Front print area up to 11.5 × 6 cm.';
   }
   // views
-  [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  [...$('views').children].forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === S.view); if (b.dataset.v === 'side') b.hidden = S.product === 'tee' && S.disp === 'flat'; });
+  $('disp').hidden = S.product !== 'tee';
+  [...$('disp').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.d === S.disp));
   $('measBtn').setAttribute('aria-pressed', S.measure);
   // slot tabs
   const names = { front:'Front print', back:'Back print', capFront:'Front panel' };
-  $('slotTabs').innerHTML = slotKeys().map(k => `<button data-k="${k}" aria-pressed="${k===S.slot}">${names[k]}${S.slots[k].img ? ' ●' : ''}</button>`).join('');
+  $('slotTabs').innerHTML = slotKeys().map(k => `<button data-k="${k}" aria-pressed="${k===S.slot}">${names[k]}${S.slots[k].img ? '<i class="dot" aria-label="has artwork"></i>' : ''}</button>`).join('');
   const sl = cur();
   // papers
   const opts = S.product === 'tee' ? PAPER : CAP_PRINT;
+  $('papers').classList.toggle('cap', S.product !== 'tee');
   const maxD = Math.max(...Object.values(opts).flat());
   $('papers').innerHTML = Object.entries(opts).map(([n,[w,h]]) => `<button data-p="${n}" aria-pressed="${n===sl.paper}"><i style="width:${Math.max(10,w/maxD*46)}px;height:${Math.max(8,h/maxD*46)}px"></i>${n}<small>${f1(w)}×${f1(h)} cm</small></button>`).join('');
   const [bw,bh] = boxDims(S.slot), [pw,ph] = printed(S.slot);
@@ -504,7 +637,7 @@ function ui(){
   const legend = S.product === 'tee'
     ? [['Garment', `T‑shirt ${S.size} · ${colourName(S.color)}`], ['Front', S.slots.front.img ? `${S.slots.front.paper} · ${f1(printed('front')[0])}×${f1(printed('front')[1])} cm` : 'none'], ['Back', S.slots.back.img ? `${S.slots.back.paper} · ${f1(printed('back')[0])}×${f1(printed('back')[1])} cm` : 'none']]
     : [['Garment', `Trucker cap ${S.capSize} · ${colourName(S.color)}`], ['Front', S.slots.capFront.img ? `${f1(printed('capFront')[0])}×${f1(printed('capFront')[1])} cm` : 'none']];
-  $('legend').innerHTML = legend.map(([a,b]) => `<span class="tag">${a}: <b>${esc(b)}</b></span>`).join('');
+  $('legend').innerHTML = legend.map(([a,b]) => `<span class="tag${b === 'none' ? ' none' : ''}">${a}: <b>${esc(b)}</b></span>`).join('');
   drawWheel();
   render(); updateScaleBar();
 }
@@ -600,6 +733,7 @@ $('ptabs').addEventListener('click', e => { const b = e.target.closest('[data-p]
 $('sizes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; if (S.product === 'tee') S.size = b.dataset.s; else S.capSize = b.dataset.s; ui(); });
 $('views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.view = b.dataset.v; S.slot = slotFor(S.view); ui(); });
 $('measBtn').addEventListener('click', () => { S.measure = !S.measure; ui(); });
+$('disp').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; S.disp = b.dataset.d; if (S.disp === 'flat' && S.view === 'side') { S.view = 'front'; S.slot = slotFor('front'); } ui(); });
 $('slotTabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; S.slot = b.dataset.k; S.view = /ack/.test(S.slot) ? 'back' : 'front'; ui(); });
 $('papers').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; cur().paper = b.dataset.p; ui(); });
 $('orient').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; cur().orient = b.dataset.o; ui(); });
@@ -610,7 +744,7 @@ $('recenter').addEventListener('click', () => { Object.assign(cur(), { dx:0, dy:
 $('qm').addEventListener('click', () => { S.qty = Math.max(1, S.qty - 1); price(); });
 $('qp').addEventListener('click', () => { S.qty++; price(); });
 $('qty').addEventListener('input', e => { S.qty = Math.max(1, parseInt(e.target.value) || 1); price(); });
-$('resetBtn').addEventListener('click', () => { const p = S.product; S = fresh(); S.product = p; S.slot = slotFor('front');
+$('resetBtn').addEventListener('click', () => { const p = S.product, d = S.disp; S = fresh(); S.product = p; S.disp = d; S.slot = slotFor('front');
   S.slots.front.place = 'full'; S.slots.back.place = 'full'; S.slots.capFront.place = 'front'; ui(); toast('Design reset'); });
 
 /* drag the print on the garment (cm-accurate) */
@@ -619,7 +753,7 @@ const svgPt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.cl
 svg.addEventListener('pointerdown', e => { const g = e.target.closest('.print'); if (!g || S.view === 'side') return; const k = g.dataset.k; S.slot = k; const p = svgPt(e), sl = S.slots[k];
   drag = { k, x:p.x, y:p.y, dx:sl.dx, dy:sl.dy }; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
 svg.addEventListener('pointermove', e => { if (!drag) return; const p = svgPt(e), sl = S.slots[drag.k];
-  const pp = (S.product === 'tee' ? META.tee : META.cap).ppcm;
+  const pp = isFlat() ? flatPpcm() : (S.product === 'tee' ? META.tee : META.cap).ppcm;
   sl.dx = Math.round((drag.dx + (p.x - drag.x)/pp)*10)/10; sl.dy = Math.round((drag.dy + (p.y - drag.y)/pp)*10)/10;
   if (Math.abs(sl.dx) < .6 && sl.place !== 'left') sl.dx = 0;          // snap to centre line
   cancelAnimationFrame(raf); raf = requestAnimationFrame(ui); });
@@ -629,7 +763,7 @@ document.addEventListener('keydown', e => { if (e.target.closest('input')) retur
 
 /* ---------------- spec sheet & mockup ---------------- */
 function spec(){
-  const brand = ($('brandName').value || 'ATELIER').toUpperCase(), lines = [`${brand} — PRINT SPEC`, ''];
+  const brand = ($('brandName').value || 'RUBIX').toUpperCase(), lines = [`${brand} — PRINT SPECIFICATION`, ''];
   if (S.product === 'tee') { const m = SIZE_CHART[S.size];
     lines.push(`Garment: T-shirt, size ${S.size} (chest ${m.chest} cm flat, length ${m.length} cm)`); }
   else lines.push(`Garment: 5-panel trucker cap (foam front, mesh back), ${CAP_SIZES[S.capSize].label}`);
@@ -655,24 +789,42 @@ async function mockup(){
   if (S.measure) { const clone = svg.cloneNode(true); clone.setAttribute('width', W); clone.setAttribute('height', H); clone.querySelectorAll('.print rect, .print text').forEach(r => r.remove());
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type:'image/svg+xml;charset=utf-8' }));
     try { const im = await loadImage(url); g.drawImage(im, 0, 0, W, H); } catch(e) {} URL.revokeObjectURL(url); }
-  g.fillStyle = '#111'; g.fillRect(0, H, W, 80); g.fillStyle = '#d7ff3e'; g.font = '900 30px Archivo, sans-serif'; g.fillText(($('brandName').value || 'ATELIER').toUpperCase(), 28, H + 50);
+  g.fillStyle = '#111'; g.fillRect(0, H, W, 80); g.fillStyle = '#d7ff3e'; g.font = '900 30px Archivo, sans-serif'; g.fillText(($('brandName').value || 'RUBIX').toUpperCase(), 28, H + 50);
   g.fillStyle = '#fff'; g.font = '600 19px Archivo, sans-serif'; g.textAlign = 'right';
-  g.fillText(S.product === 'tee' ? `T-shirt ${S.size} · ${colourName(S.color)} · ${S.view}` : `Trucker cap · ${colourName(S.color)} · ${S.view}`, W - 28, H + 48);
+  g.fillText(S.product === 'tee' ? `T-shirt ${S.size} · ${colourName(S.color)} · ${S.view}${isFlat() ? ' · flat-lay' : ''}` : `Trucker cap · ${colourName(S.color)} · ${S.view}`, W - 28, H + 48);
   return c.toDataURL('image/jpeg', .92);
 }
 function openModal(img){ $('mockSpec').textContent = spec(); if (img) $('mockImg').src = img; $('mockImg').style.display = img ? '' : 'none'; $('modal').classList.add('on'); }
 $('mockBtn').addEventListener('click', async () => { try { const img = await mockup(); openModal(img);
-  try { const a = document.createElement('a'); a.href = img; a.download = `${($('brandName').value||'atelier').toLowerCase()}-${S.product}-${S.view}.png`; a.click(); } catch(e) {} }
+  try { const a = document.createElement('a'); a.href = img; a.download = `${($('brandName').value||'rubix').toLowerCase()}-${S.product}-${S.view}.png`; a.click(); } catch(e) {} }
   catch(e) { openModal(); toast('Could not render the image here — the spec is below'); } });
 $('closeModal').addEventListener('click', () => $('modal').classList.remove('on'));
+$('closeX').addEventListener('click', () => $('modal').classList.remove('on'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.remove('on'); });
 $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').classList.remove('on'); });
 
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2000); }
+function toast(t){ const el = $('toast'); el.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span></span>'; el.lastChild.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2000); }
+
+/* ---------------- brand mark & theme ---------------- */
+const sizer = document.createElement('span');
+sizer.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:900 20px Archivo,system-ui,sans-serif;font-stretch:122%;letter-spacing:.08em;text-transform:uppercase';
+document.body.appendChild(sizer);
+const syncMark = () => { const v = $('brandName').value; $('mark').textContent = ((v || 'R').trim()[0] || 'R').toUpperCase();
+  sizer.style.fontSize = getComputedStyle($('brandName')).fontSize; sizer.textContent = v || 'RUBIX'; $('brandName').style.width = (sizer.offsetWidth + 24) + 'px'; };
+document.fonts && document.fonts.ready.then(syncMark);
+$('brandName').addEventListener('input', syncMark); syncMark();
+const SUN = '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const MOON = '<svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>';
+const isDark = () => { const t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const syncTheme = () => { const d = isDark(); $('themeBtn').innerHTML = d ? SUN : MOON; $('themeBtn').setAttribute('aria-label', d ? 'Switch to light theme' : 'Switch to dark theme');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#0A0A0C' : '#EEEDE8'; };
+$('themeBtn').addEventListener('click', () => { const next = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); try { localStorage.setItem('rubix-md-theme', next); } catch(e) {} syncTheme(); });
+syncTheme();
 
 /* ---------------- boot ---------------- */
 // demo artwork so the stage opens mid-use: a simple vector logo at 300 DPI equivalent
-(() => { const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle"><text x="200" y="150" font-size="88" fill="#d7ff3e" stroke="#111" stroke-width="6" paint-order="stroke">ATELIER</text><text x="200" y="215" font-size="38" fill="#fff" stroke="#111" stroke-width="4" paint-order="stroke">CUSTOM STUDIO</text></g><circle cx="200" cy="40" r="26" fill="none" stroke="#d7ff3e" stroke-width="8"/></svg>`;
-  const raw = 'data:image/svg+xml;base64,' + btoa(s); Object.assign(S.slots.front, { raw, img:raw, name:'sample-logo.svg', iw:3508, ih:2631, alpha:true, type:'image/svg+xml' }); })();
+(() => { const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle"><text x="200" y="150" font-size="96" fill="#d7ff3e" stroke="#111" stroke-width="6" paint-order="stroke">RUBIX</text><text x="200" y="215" font-size="38" fill="#fff" stroke="#111" stroke-width="4" paint-order="stroke">PRINT STUDIO</text></g><circle cx="200" cy="40" r="26" fill="none" stroke="#d7ff3e" stroke-width="8"/></svg>`;
+  const raw = 'data:image/svg+xml;base64,' + btoa(s); Object.assign(S.slots.front, { raw, img:raw, name:'rubix-sample-logo.svg', iw:3508, ih:2631, alpha:true, type:'image/svg+xml' }); })();
 ui();
 document.fonts && document.fonts.ready.then(ui);
 }
